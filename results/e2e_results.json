@@ -1,0 +1,145 @@
+{
+  "results": [
+    {
+      "name": "admin.addIssuer(univ)",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 45150
+    },
+    {
+      "name": "eve.addIssuer(eve)                       [non-admin]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"onlyAdmin\""
+    },
+    {
+      "name": "univ.commitCredential(C)",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 47998
+    },
+    {
+      "name": "univ.commitCredential(C)                 [duplicate]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"commitment exists\""
+    },
+    {
+      "name": "eve.commitCredential(X)                  [not an issuer]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"onlyIssuer\""
+    },
+    {
+      "name": "univ.commitCredential(C_low)             [GPA 7.50 student]",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 47998
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n1)        [honest]",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 275169
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n1)        [replayed proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"nonce used (replay)\""
+    },
+    {
+      "name": "eve.verifyProof(C, 8.00, n2)             [front-run: copied proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"invalid proof\""
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n2)        [after front-run attempt]",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 275157
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n3)        [proof was for 7.00]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"invalid proof\""
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n4)        [tampered proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"invalid proof\""
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n5)        [expired proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"proof expired\""
+    },
+    {
+      "name": "GPA 7.50 student proves >= 8.00",
+      "expect": "NO PROOF",
+      "status": "NO PROOF"
+    },
+    {
+      "name": "forged credential data",
+      "expect": "NO PROOF",
+      "status": "NO PROOF"
+    },
+    {
+      "name": "admin.addIssuer(univ2)",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 45150
+    },
+    {
+      "name": "univ2.revokeCredential(C)                [not original issuer]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"only original issuer\""
+    },
+    {
+      "name": "univ.revokeCredential(C)",
+      "expect": "PASS",
+      "status": "PASS",
+      "gas": 48109
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n6)        [after revocation]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "reason": "\"credential revoked\""
+    }
+  ],
+  "proveMs": [
+    178.123125,
+    164.336042,
+    152.269625,
+    157.539625,
+    168.128917,
+    158.051375,
+    153.625375,
+    151.170375,
+    141.485625,
+    148.627541
+  ],
+  "verifyMs": [
+    14.344709,
+    14.799625,
+    16.989959,
+    12.302209,
+    13.30575,
+    16.529333,
+    16.500791,
+    13.057916,
+    14.668959,
+    15.70975
+  ],
+  "deployGas": {
+    "verifier": 425076,
+    "registry": 583347
+  },
+  "constraints": 794
+}

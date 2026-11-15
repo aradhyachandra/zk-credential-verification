@@ -1,0 +1,23 @@
+{
+  "name": "zk-credential-poc",
+  "version": "1.0.0",
+  "description": "CSD436 Group 10 - ZK academic credential verification proof-of-concept",
+  "main": "index.js",
+  "scripts": {
+    "setup": "sh scripts/setup.sh",
+    "compile": "node scripts/compile.js",
+    "test": "node scripts/compile.js && node scripts/e2e_test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "circom2": "0.2.22",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "ethers": "6.13.4",
+    "ganache": "7.9.2",
+    "snarkjs": "0.7.5",
+    "solc": "0.8.24"
+  }
+}
