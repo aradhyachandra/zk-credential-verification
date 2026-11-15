@@ -1,7 +1,7 @@
 {
-  "name": "zk-credential-poc",
+  "name": "zk-credential-verification",
   "version": "1.0.0",
-  "description": "CSD436 Group 10 - ZK academic credential verification proof-of-concept",
+  "description": "CSD436 Group 10 - Privacy-preserving academic credential verification with zero-knowledge proofs",
   "main": "index.js",
   "scripts": {
     "setup": "sh scripts/setup.sh",
