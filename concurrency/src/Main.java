@@ -35,6 +35,8 @@ public class Main {
                 System.getProperty("os.arch"), Runtime.getRuntime().availableProcessors());
         System.out.printf("  Experiments: median of %d measured runs after %d warm-up runs (+ one JVM-wide warm-up pass)%n%n", runs, warmups);
 
+        if (args.length > 0 && args[0].equals("baseline1t")) { baseline1Thread(out, runs, warmups); return; }
+
         // ============================================================== //
         //  Component 3 — transactions + PoW blocks                        //
         // ============================================================== //
@@ -92,6 +94,32 @@ public class Main {
         System.out.println();
         System.out.println("  [CSV] Wrote " + out + "/experiment_A.csv, experiment_B.csv, experiment_C.csv");
         banner("All experiments complete.");
+    }
+
+    /**
+     * 1-thread concurrent baseline for experiments A and C: the same blocks (same seeds) run with a 1-thread
+     * pool, so speedups can also be reported against the concurrent executor on one thread.
+     * Usage: java -cp out Main baseline1t [outDir]
+     */
+    private static void baseline1Thread(String out, int runs, int warmups) throws IOException {
+        ExperimentRunner runner = new ExperimentRunner(runs, warmups);
+        new ExperimentRunner(3, 1).run("warmup", 1, 100, 1, 25, 999L);
+        section("BASELINE A: 1-thread concurrent executor, same blocks as experiment A");
+        System.out.println(ExperimentRunner.prettyHeader("N"));
+        try (PrintWriter w = ExperimentRunner.csv(out + "/experiment_A_1thread.csv")) {
+            for (int n : new int[]{50, 100, 300, 400, 500}) {
+                ExperimentRunner.Row r = runner.run("A_txCount_1thread", n, n, 1, 25, 2000L + n);
+                w.println(r.csv()); System.out.println(r.pretty());
+            }
+        }
+        section("BASELINE C: 1-thread concurrent executor, same blocks as experiment C");
+        System.out.println(ExperimentRunner.prettyHeader("conf%"));
+        try (PrintWriter w = ExperimentRunner.csv(out + "/experiment_C_1thread.csv")) {
+            for (int c : new int[]{10, 25, 50, 90}) {
+                ExperimentRunner.Row r = runner.run("C_conflict_1thread", c, 100, 1, c, 3000L);
+                w.println(r.csv()); System.out.println(r.pretty());
+            }
+        }
     }
 
     private static void banner(String s) {

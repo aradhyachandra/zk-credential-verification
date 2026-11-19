@@ -35,7 +35,7 @@ These results were produced on 2026-11-20 by `concurrency/run_experiments.sh` (J
 
 ## Caveats
 
-- **The 1-thread "concurrent" run is faster than serial** (1.17× miner, 1.15× validator in Experiment B), although it does the same work plus STM overhead. This is a measurement effect, not parallelism; most likely the pool thread and the main thread are scheduled differently on this laptop's mixed performance/efficiency cores. Speedups over serial may therefore be overstated by up to about 15 %. Against the 1-thread concurrent run, 8 threads gives 45.84 / 9.54 = 4.8× for the miner.
+- **The 1-thread "concurrent" run is faster than serial** (1.17× miner, 1.15× validator in Experiment B, and 1.05–1.10× in the 1-thread baselines for A and C), although it does the same work plus STM overhead. This is a measurement effect, not parallelism; most likely the pool thread and the main thread are scheduled differently on this laptop's mixed performance/efficiency cores. The top-level README therefore also reports speedup against the 1-thread concurrent run. For A and C, that baseline comes from a separate run on the same blocks (`experiment_A_1thread.csv`, `experiment_C_1thread.csv`, `baseline_1thread_output.txt`).
 - **Serial time falls at high conflict** (53.4 ms at 10 % vs 39.0 ms at 90 %). In the hot group, many verifies hit a credential that was revoked earlier in the block and revert before the pairing check, as they would on-chain.
 - **The Groth16 check is modelled** by a hash binding and a CPU cost. Real pairing verification is not run in Java.
 
