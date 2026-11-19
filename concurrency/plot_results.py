@@ -47,6 +47,10 @@ def load(name):
                 r[k] = float(v)
             except ValueError:
                 pass
+        # speedups from the millisecond columns (the CSV's speedup columns are rounded to 3 decimals,
+        # which can flip the second decimal, e.g. 2.2552 is stored as 2.255)
+        r["minerSpeedup"] = r["serialMinerMs"] / r["concMinerMs"]
+        r["validatorSpeedup"] = r["serialValidatorMs"] / r["concValidatorMs"]
     return rows
 
 
