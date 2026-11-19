@@ -1,0 +1,306 @@
+% CSD436 Group 10 - final presentation (end-term). Same Beamer setup as the mid-sem deck
+% (Group_No_10_presentation.pdf): Madrid theme, 16:9, default colours and fonts.
+% Build:  pdflatex CSD436_Group10_Final_Presentation.tex   (run twice for the page count)
+% Every number on these slides comes from the repository's results/ folder.
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\usepackage{array}
+\hypersetup{pdftitle={A Blockchain-Based Privacy-Preserving Academic Credential Verification System using Zero-Knowledge Proofs}}
+\graphicspath{{figures/}{presentation_figures/}}
+
+\title[Privacy-Preserving Verification]{A Blockchain-Based Privacy-Preserving Academic Credential\\Verification System using Zero-Knowledge Proofs}
+\subtitle{Final Presentation}
+\author[Aradhya, Hans, Pal]{Aradhya Chandra (2410110064)\\Hans James (2410110138)\\Pal Chhikara (2410110231)}
+\institute[SNU]{Shiv Nadar Institution of Eminence\\Course: CSD436}
+\date{November 23, 2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1
+% Speaker: Aradhya
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+% Speaker: Aradhya
+\begin{frame}{1. Problem and Objective}
+  \textbf{Problem}
+  \begin{itemize}
+    \item Credentials are checked through central registrar databases and PDF transcripts:
+          breach-prone, easy to forge, slow to verify.
+    \item \textbf{Privacy oversharing:} to prove CGPA $\geq 8.0$ a student hands over the whole transcript.
+    \item A shared copy cannot be revoked, and a verifier cannot check who issued it.
+  \end{itemize}
+  \vspace{0.6em}
+  \textbf{Objective}
+  \begin{itemize}
+    \item Only authorised universities can issue; a student proves ``GPA $\geq$ threshold'' without revealing the credential.
+    \item An employer verifies \textbf{on-chain}; proofs cannot be forged, replayed or reused by someone else.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+% Speaker: Aradhya
+\begin{frame}{2. Motivation: Why Blockchain + Zero-Knowledge}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Blockchain gives}
+      \begin{itemize}
+        \item No single owner of the registry (decentralised)
+        \item Records cannot be silently changed (immutable)
+        \item Every verifier sees the same issuers and revocations
+        \item Smart-contract rules: only accredited issuers issue, only the issuer revokes
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Zero-knowledge proofs give}
+      \begin{itemize}
+        \item Only a salted hash commitment is public
+        \item The student proves a statement about hidden data
+        \item The employer learns one bit: true or false
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{block}{Shift of trust}
+    From ``trust this PDF and the registrar's database'' to ``trust the cryptography and the network's consensus''.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+% Speaker: Pal
+\begin{frame}{3. Literature: Key Insights}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth}}
+    \toprule
+    \textbf{Paper} & \textbf{Key insight} & \textbf{What we used} \\
+    \midrule
+    ZKlaims (SECRYPT 2019) [1] & Prove statements about issued credentials with zk-SNARKs & The core idea \\
+    A-PoA (ICBC 2021) [2] & A verifier must know the issuer was authorised & Admin adds issuers \\
+    zk-promises (USENIX Sec 2025) [3] & Store only commitments; one-time values stop replay & Commitments, nonces \\
+    Portal (ICBC 2024) [4] & On-chain proofs can be replayed; bind to nonce, caller, time & Nonce, address, expiry \\
+    Anjana et al. (PDP 2019) [5] & Optimistic concurrent miners + Block Graph for validators & Concurrency study \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+% Speaker: Hans
+\begin{frame}{4. Architecture and Methodology}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{architecture.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      \begin{enumerate}
+        \item Admin authorises a university
+        \item University commits $C$, a Poseidon hash of (ID, degree, GPA, salt)
+        \item Student gets the data privately
+        \item Employer sends threshold, nonce, expiry
+        \item Student proves in the browser
+        \item Employer calls \texttt{verifyProof}
+      \end{enumerate}
+      \vspace{0.4em}
+      \textbf{Public:} $C$, issuer, revoked, used nonces\\
+      \textbf{Private:} ID, degree, GPA, salt
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+% Speaker: Hans
+\begin{frame}{5. Implementation}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \textbf{ZK circuit (Circom 2, Groth16, BN254)}
+      \begin{itemize}
+        \item 794 constraints; 5 public, 4 private inputs
+        \item Poseidon(4) $=$ commitment, and GPA $\geq$ threshold
+        \item Nonce, employer address, expiry bound into the proof
+      \end{itemize}
+      \textbf{Smart contracts (Solidity 0.8.24)}
+      \begin{itemize}
+        \item \texttt{addIssuer} -- admin only
+        \item \texttt{commitCredential} -- issuers only
+        \item \texttt{verifyProof} -- expiry, revoked, nonce, proof
+        \item \texttt{revokeCredential} -- original issuer only
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \textbf{Sepolia deployment}
+      \begin{itemize}
+        \item Deploy script (ethers), key in a gitignored \texttt{.env}
+        \item Registry \texttt{0xf25a\ldots0D6B}, Verifier \texttt{0x3641\ldots99BE}
+        \item Same 19 test cases re-run on Sepolia
+      \end{itemize}
+      \textbf{Demo page}
+      \begin{itemize}
+        \item One static HTML page: ethers + snarkjs + MetaMask
+        \item Commit $\rightarrow$ prove $\rightarrow$ verify, plus a \textbf{Replay} button
+        \item Proof generated in the browser in 248 ms
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+% Speaker: Hans
+\begin{frame}{6. Results: Local Tests and Sepolia}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \small
+      \textbf{Security tests: 19 / 19 pass}\\(local EVM and Sepolia)
+      \begin{itemize}
+        \item Honest proofs verify
+        \item Rejected: replay, front-run, tampered, wrong threshold, expired, revoked
+        \item GPA 7.50 cannot prove $\geq 8.00$
+      \end{itemize}
+      \textbf{Proof system}
+      \begin{itemize}
+        \item Proof generation: median 95 ms
+        \item Off-chain check: median 9.8 ms
+        \item Proof size: 256 bytes
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \small
+      \textbf{Gas per transaction}\\[0.3em]
+      \begin{tabular}{lrr}
+        \toprule
+        & \textbf{Local EVM} & \textbf{Sepolia} \\
+        \midrule
+        addIssuer & 45,150 & 127,170 \\
+        commitCredential & 47,998 & 130,018 \\
+        verifyProof & 275,145 & 357,577 \\
+        revokeCredential & 48,109 & 130,129 \\
+        \bottomrule
+      \end{tabular}\\[0.5em]
+      Sepolia confirmation: median 13.7 s\\(9.6 -- 39.0 s, 7 transactions)\\[0.4em]
+      \scriptsize Sepolia runs a newer upgrade that charges more for new storage;\\the local figures are the mainnet-equivalent comparison.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+% Speaker: Pal
+\begin{frame}{6. Results: Concurrent Execution -- Method}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Anjana et al. [5], applied to our registry}
+      \begin{itemize}
+        \item \textbf{Miner:} runs a block's transactions in parallel (optimistic STM); checks each read at commit, aborts and retries on conflict
+        \item \textbf{Block Graph:} an edge for each conflicting pair, published with the block
+        \item \textbf{Validator:} runs a transaction once its graph predecessors finish; must reach the miner's state
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Our setup}
+      \begin{itemize}
+        \item Java copy of the contract: same checks and messages
+        \item Work per call proportional to its gas
+        \item Conflicts from real state: addIssuer vs commit, revoke vs verify
+        \item Vary block size, threads, conflict \%
+        \item Median of 15 runs after 3 warm-ups, 8-core laptop
+        \item 15/15 runs valid everywhere; 69/69 checks pass
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+% Speaker: Pal
+\begin{frame}{6. Results: Concurrent Execution -- Speedup}
+  \centering
+  \begin{minipage}[t]{0.42\textwidth}\centering\scriptsize\textbf{B: vary threads} (100 tx, 25\% conflict)\\
+    \includegraphics[height=0.42\textheight]{exp_b.png}\end{minipage}\hspace{1.5em}%
+  \begin{minipage}[t]{0.42\textwidth}\centering\scriptsize\textbf{C: vary conflict} (100 tx, 8 threads)\\
+    \includegraphics[height=0.42\textheight]{exp_c_speedup.png}\end{minipage}\\[0.2em]
+  \scriptsize
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Miner speedup}} & \multicolumn{2}{c}{\textbf{Validator speedup}} \\
+    \textbf{Configuration} & vs serial & vs 1 thread & vs serial & vs 1 thread \\
+    \midrule
+    8 threads, 100 tx, 25\% conflict & 5.42$\times$ & 4.80$\times$ & 5.20$\times$ & 4.84$\times$ \\
+    10\% conflict, 100 tx & 5.50$\times$ & 4.94$\times$ & 5.51$\times$ & 4.97$\times$ \\
+    90\% conflict, 100 tx & 4.90$\times$ & 4.29$\times$ & 3.17$\times$ & 3.18$\times$ \\
+    \bottomrule
+  \end{tabular}\\[0.3em]
+  1-thread concurrent run was 5--17\% faster than serial (laptop timing quirk), so ``vs 1 thread'' is safer.
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+% Speaker: Aradhya
+\begin{frame}{7. Live Demo}
+  \begin{columns}[c]
+    \begin{column}{0.4\textwidth}
+      \centering
+      \includegraphics[height=0.78\textheight]{demo_screenshot.png}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{On Sepolia, with MetaMask}
+      \begin{enumerate}
+        \item \textbf{University:} commit the credential\\(only the hash goes on-chain)
+        \item \textbf{Student:} generate the proof in the browser
+        \item \textbf{Employer:} verify on-chain\\$\rightarrow$ ProofVerified event
+        \item \textbf{Replay proof} $\rightarrow$ rejected:\\``nonce used (replay)''
+      \end{enumerate}
+      \vspace{0.5em}
+      \small Fallback without a wallet: ``Simulate only'' (eth\_call).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 11
+% Speaker: Aradhya
+\begin{frame}{8. Conclusion and Future Work}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{What we achieved}
+      \begin{itemize}
+        \item Working system on Sepolia: commit, prove, verify
+        \item Every attack we tested was rejected (19/19)
+        \item Proof in the browser in about a quarter of a second
+        \item Concurrent execution: miner 4.80$\times$, validator 4.84$\times$ faster with 8 threads (vs 1 thread)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \textbf{Future work}
+      \begin{itemize}
+        \item Merkle-membership circuit for unlinkable proofs
+        \item Dashboards for each role
+        \item Multisig admin
+        \item Layer-2 deployment to cut gas cost
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{1em}
+  \centering \Large Thank you -- questions?
+\end{frame}
+
+% ---------------------------------------------------------------- 12
+% Speaker: Aradhya (closing; no talk needed)
+\begin{frame}{References}
+  \scriptsize
+  \begin{enumerate}
+    \item[{[1]}] M. Schanzenbach, T. Kilian, J. Sch\"utte, C. Banse, ``ZKlaims: Privacy-preserving Attribute-based Credentials using Non-interactive Zero-knowledge Techniques,'' SECRYPT 2019.
+    \item[{[2]}] J. Lauinger, J. Ernstberger, E. Regnath, M. Hamad, S. Steinhorst, ``A-PoA: Anonymous Proof of Authorization for Decentralized Identity Management,'' IEEE ICBC 2021.
+    \item[{[3]}] M. Shih, M. Rosenberg, H. Kailad, I. Miers, ``zk-promises: Anonymous Moderation, Reputation, and Blocking from Anonymous Credentials with Callbacks,'' USENIX Security 2025.
+    \item[{[4]}] J. Lauinger, S. Bezmez, J. Ernstberger, S. Steinhorst, ``Portal: Time-Bound and Replay-Resistant Zero-Knowledge Proofs for Single Sign-On,'' IEEE ICBC 2024.
+    \item[{[5]}] P. S. Anjana, S. Kumari, S. Peri, S. Rathor, A. Somani, ``An Efficient Framework for Optimistic Concurrent Execution of Smart Contracts,'' Euromicro PDP 2019.
+    \item[{[6]}] J. Groth, ``On the Size of Pairing-Based Non-interactive Arguments,'' EUROCRYPT 2016.
+    \item[{[7]}] L. Grassi et al., ``Poseidon: A New Hash Function for Zero-Knowledge Proof Systems,'' USENIX Security 2021.
+  \end{enumerate}
+\end{frame}
+
+\end{document}
