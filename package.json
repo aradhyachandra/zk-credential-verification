@@ -6,6 +6,8 @@
   "scripts": {
     "setup": "sh scripts/setup.sh",
     "wallet": "node scripts/new_wallet.js",
+    "deploy:sepolia": "node scripts/compile.js && node scripts/deploy_sepolia.js",
+    "test:sepolia": "node scripts/e2e_sepolia.js",
     "compile": "node scripts/compile.js",
     "test": "node scripts/compile.js && node scripts/e2e_test.js"
   },
