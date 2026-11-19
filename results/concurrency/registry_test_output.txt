@@ -1,0 +1,75 @@
+1. Contract cases (Java model vs CredentialRegistry.sol)
+  ok  admin.addIssuer(univ)                                      SUCCESS
+  ok  eve.addIssuer(eve)                 [non-admin]             onlyAdmin
+  ok  admin.addIssuer(0x0)               [zero address]          zero address
+  ok  univ.commitCredential(C)                                   SUCCESS
+  ok  univ.commitCredential(C)           [duplicate]             commitment exists
+  ok  eve.commitCredential(X)            [not an issuer]         onlyIssuer
+  ok  univ.commitCredential(0)           [empty]                 empty commitment
+  ok  univ.commitCredential(C_low)                               SUCCESS
+  ok  employer.verifyProof(C, 8.00, n1)  [honest]                SUCCESS
+  ok  employer.verifyProof(C, 8.00, n1)  [replayed]              nonce used (replay)
+  ok  eve.verifyProof(C, 8.00, n2)       [front-run: copied]     invalid proof
+  ok  employer.verifyProof(C, 8.00, n2)  [after front-run]       SUCCESS
+  ok  employer.verifyProof(C, 8.00, n3)  [proof for 7.00]        invalid proof
+  ok  employer.verifyProof(C, 8.00, n4)  [tampered]              invalid proof
+  ok  employer.verifyProof(C, 8.00, n5)  [expired]               proof expired
+  ok  employer.verifyProof(X, ...)       [unknown commitment]    unknown commitment
+  ok  admin.addIssuer(univ2)                                     SUCCESS
+  ok  univ2.revokeCredential(C)          [not original issuer]   only original issuer
+  ok  univ.revokeCredential(C)                                   SUCCESS
+  ok  univ.revokeCredential(C)           [again]                 already revoked
+  ok  employer.verifyProof(C, 8.00, n6)  [after revocation]      credential revoked
+
+2. Serial equivalence: concurrent miner == serial validator == Block-Graph validator
+     N | conf% | thr | seeds | measured conf% (min-max) | aborts (max) | roots+receipts equal
+    50 |    10 |   2 |     5 |       10.0 - 10.0       |            0 | yes
+    50 |    10 |   8 |     5 |       10.0 - 10.0       |            1 | yes
+    50 |    10 |  16 |     5 |       10.0 - 10.0       |            1 | yes
+    50 |    25 |   2 |     5 |       26.0 - 26.0       |            2 | yes
+    50 |    25 |   8 |     5 |       26.0 - 26.0       |            4 | yes
+    50 |    25 |  16 |     5 |       26.0 - 26.0       |            4 | yes
+    50 |    50 |   2 |     5 |       50.0 - 50.0       |            3 | yes
+    50 |    50 |   8 |     5 |       50.0 - 50.0       |            5 | yes
+    50 |    50 |  16 |     5 |       50.0 - 50.0       |            8 | yes
+    50 |    90 |   2 |     5 |       90.0 - 90.0       |            5 | yes
+    50 |    90 |   8 |     5 |       90.0 - 90.0       |           15 | yes
+    50 |    90 |  16 |     5 |       90.0 - 90.0       |           14 | yes
+   100 |    10 |   2 |     5 |       10.0 - 10.0       |            1 | yes
+   100 |    10 |   8 |     5 |       10.0 - 10.0       |            1 | yes
+   100 |    10 |  16 |     5 |       10.0 - 10.0       |            2 | yes
+   100 |    25 |   2 |     5 |       25.0 - 25.0       |            1 | yes
+   100 |    25 |   8 |     5 |       25.0 - 25.0       |            3 | yes
+   100 |    25 |  16 |     5 |       25.0 - 25.0       |            4 | yes
+   100 |    50 |   2 |     5 |       50.0 - 50.0       |            1 | yes
+   100 |    50 |   8 |     5 |       50.0 - 50.0       |            7 | yes
+   100 |    50 |  16 |     5 |       50.0 - 50.0       |           10 | yes
+   100 |    90 |   2 |     5 |       90.0 - 90.0       |            5 | yes
+   100 |    90 |   8 |     5 |       90.0 - 90.0       |           28 | yes
+   100 |    90 |  16 |     5 |       90.0 - 90.0       |           22 | yes
+   300 |    10 |   2 |     5 |       10.0 - 10.0       |            1 | yes
+   300 |    10 |   8 |     5 |       10.0 - 10.0       |            2 | yes
+   300 |    10 |  16 |     5 |       10.0 - 10.0       |            3 | yes
+   300 |    25 |   2 |     5 |       25.0 - 25.0       |            3 | yes
+   300 |    25 |   8 |     5 |       25.0 - 25.0       |            7 | yes
+   300 |    25 |  16 |     5 |       25.0 - 25.0       |            7 | yes
+   300 |    50 |   2 |     5 |       50.0 - 50.0       |            7 | yes
+   300 |    50 |   8 |     5 |       50.0 - 50.0       |           19 | yes
+   300 |    50 |  16 |     5 |       50.0 - 50.0       |           16 | yes
+   300 |    90 |   2 |     5 |       90.0 - 90.0       |           10 | yes
+   300 |    90 |   8 |     5 |       90.0 - 90.0       |           61 | yes
+   300 |    90 |  16 |     5 |       90.0 - 90.0       |           70 | yes
+   500 |    10 |   2 |     5 |       10.0 - 10.0       |            0 | yes
+   500 |    10 |   8 |     5 |       10.0 - 10.0       |            2 | yes
+   500 |    10 |  16 |     5 |       10.0 - 10.0       |            2 | yes
+   500 |    25 |   2 |     5 |       25.0 - 25.0       |            2 | yes
+   500 |    25 |   8 |     5 |       25.0 - 25.0       |            7 | yes
+   500 |    25 |  16 |     5 |       25.0 - 25.0       |            7 | yes
+   500 |    50 |   2 |     5 |       50.0 - 50.0       |            4 | yes
+   500 |    50 |   8 |     5 |       50.0 - 50.0       |           22 | yes
+   500 |    50 |  16 |     5 |       50.0 - 50.0       |           28 | yes
+   500 |    90 |   2 |     5 |       90.0 - 90.0       |           13 | yes
+   500 |    90 |   8 |     5 |       90.0 - 90.0       |           82 | yes
+   500 |    90 |  16 |     5 |       90.0 - 90.0       |           74 | yes
+
+RESULT: 69 passed, 0 failed

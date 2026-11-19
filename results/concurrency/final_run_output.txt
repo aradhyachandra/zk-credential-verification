@@ -1,0 +1,111 @@
+====================================================================================================
+  CSD436 Group 10 - CredentialRegistry transactions: sequential vs concurrent execution
+====================================================================================================
+  Java 24.0.2 | Mac OS X aarch64 | 8 logical CPU cores
+  Experiments: median of 15 measured runs after 3 warm-up runs (+ one JVM-wide warm-up pass)
+
+----------------------------------------------------------------------------------------------------
+  COMPONENT 3: Transaction generation + sequential execution + PoW block creation
+----------------------------------------------------------------------------------------------------
+  Total transactions generated : 400
+  Per function                 : {commitCredential=100, verifyProof=100, revokeCredential=100, addIssuer=100}
+  Block size limit             : 150 transactions
+  PoW condition                : SHA-256(header) starts with "64" (roll no. 2410110064)
+
+  Sample transactions:
+    TX[TX-0001] 0xUNIV_0290 -> revokeCredential(commitment=27b42a8ecc90aaa0d472f775)
+    TX[TX-0002] 0xEMP_f91a5b -> verifyProof(commitment=c25c0efd9811f7093f0f4114; threshold=800; nonce=f33f6c11f1d4408ac1b549e72f46e25e; expiry=1800003600; proof=4a88744e4e01c78b0e0cc33cce75a8f6)
+    TX[TX-0003] 0xADMIN -> addIssuer(university=0xUNIV_NEW_0397)
+    TX[TX-0004] 0xUNIV_0009 -> commitCredential(commitment=72da98628e630bb20e8f4c20)
+    TX[TX-0005] 0xUNIV_0252 -> revokeCredential(commitment=ca0881ca47d94f616d120156)
+    TX[TX-0006] 0xADMIN -> addIssuer(university=0xUNIV_NEW_0365)
+    TX[TX-0007] 0xUNIV_0056 -> commitCredential(commitment=0842873cb6f99354ea3d68e5)
+    TX[TX-0008] 0xUNIV_0265 -> revokeCredential(commitment=a11c09a582091aca62afa72f)
+
+  Block | Txns | OK  | Rev | Nonce | Attempts | Exec ms | Mine ms | Hash
+  ------+------+-----+-----+-------+----------+---------+---------+-----------------------------------------------------------------
+      0 |    0 |   0 |   0 |    13 |       14 |    0.00 |   1.920 | 64bb757af360db82a02b052358972205e31964c7d8101afdcf7b83eddb762eca
+      1 |  150 | 146 |   4 |   100 |      101 |  119.17 |   0.247 | 6451c48b6fa9c22c1ed8f2aced3b7db8da61ecdd8ada363e074070e7c95f237d
+      2 |  150 | 143 |   7 |    93 |       94 |   82.74 |   0.156 | 64765f8c3a9fb92f4eb40433e0deee59c9d9bfe8f44a6f2eddacc44fcda96ade
+      3 |  100 |  95 |   5 |   235 |      236 |   50.02 |   0.342 | 640e416f5135b7fbe89af39dd4adcc5c02fe0d5fcc5b0cf7cfc39bd777652adb
+
+  Block #0  timestamp=1795116796752
+    prevHash   = 0000000000000000000000000000000000000000000000000000000000000000
+    hash       = 64bb757af360db82a02b052358972205e31964c7d8101afdcf7b83eddb762eca
+    merkleRoot = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    stateRoot  = da0dd66f853ecc4d91b8223163b03de82bc7e47a68db4024b685e27afbb5c57b
+  Block #1  timestamp=1795116796875
+    prevHash   = 64bb757af360db82a02b052358972205e31964c7d8101afdcf7b83eddb762eca
+    hash       = 6451c48b6fa9c22c1ed8f2aced3b7db8da61ecdd8ada363e074070e7c95f237d
+    merkleRoot = 2f1b267020dc4a1a44cf240172f92f7cec43e33301b8c4d258e9ae323a22a0a5
+    stateRoot  = c533ca5d1d8d0814b6365eb39572dee5115a4b693d13a411403bf9d28fa94e63
+  Block #2  timestamp=1795116796961
+    prevHash   = 6451c48b6fa9c22c1ed8f2aced3b7db8da61ecdd8ada363e074070e7c95f237d
+    hash       = 64765f8c3a9fb92f4eb40433e0deee59c9d9bfe8f44a6f2eddacc44fcda96ade
+    merkleRoot = 65fc95747c29f67caae0377c759eaed2dd39211db15ed4952baec7ab3131a032
+    stateRoot  = a3989a28c28d2a10ebfc076c29c2d660e11656b8e528735e62459c2b8fa08d44
+  Block #3  timestamp=1795116797013
+    prevHash   = 64765f8c3a9fb92f4eb40433e0deee59c9d9bfe8f44a6f2eddacc44fcda96ade
+    hash       = 640e416f5135b7fbe89af39dd4adcc5c02fe0d5fcc5b0cf7cfc39bd777652adb
+    merkleRoot = 75a131213a969b90b978395868a085faf15182a196f434deb14cc49ca3bc0cb1
+    stateRoot  = 965bca03a065eda82db4053d554064966d5207b145dc29ba040e9ceb7df7cd19
+
+  Blocks: 4 (1 genesis + 3 data) | total mining 2.666 ms | total sequential execution 251.93 ms
+  Execution outcome per function (SUCCESS / REVERTED):
+    revokeCredential   96 / 4
+    verifyProof        96 / 4
+    addIssuer          96 / 4
+    commitCredential   96 / 4
+  Revert reasons:
+    commitment exists                                x1
+    empty commitment                                 x1
+    invalid proof                                    x2
+    nonce used (replay)                              x1
+    only original issuer                             x3
+    onlyAdmin                                        x3
+    onlyIssuer                                       x2
+    proof expired                                    x1
+    unknown commitment                               x1
+    zero address                                     x1
+
+  Chain verification: VALID (hash recomputed, prefix "64", prev-hash links, Merkle roots, state roots by re-execution)
+
+  [CSV] Wrote ../results/concurrency/transactions.csv and ../results/concurrency/blocks.csv
+----------------------------------------------------------------------------------------------------
+  EXPERIMENT B: Vary threads  (N = 100 tx/block, conflict = 25%; 1 thread = sequential baseline)
+----------------------------------------------------------------------------------------------------
+     thr |    N |   T |  confl | serMinMs | conMinMs | serValMs | conValMs | minSpd | valSpd |  aborts |   serTPS |   conTPS | valid
+  ------------------------------------------------------------------------------------------------------------------------------------
+       1 |  100 |   1 |  25.0% |    53.57 |    45.84 |    54.12 |    47.10 |  1.17x |  1.15x |    0.00 |     1867 |     2181 | 15/15
+       2 |  100 |   2 |  25.0% |    52.31 |    23.20 |    51.25 |    23.71 |  2.26x |  2.16x |    0.00 |     1912 |     4311 | 15/15
+       4 |  100 |   4 |  25.0% |    50.80 |    13.10 |    50.71 |    13.25 |  3.88x |  3.83x |    0.47 |     1969 |     7634 | 15/15
+       8 |  100 |   8 |  25.0% |    51.73 |     9.54 |    50.64 |     9.73 |  5.42x |  5.20x |    0.67 |     1933 |    10480 | 15/15
+      16 |  100 |  16 |  25.0% |    52.79 |     9.71 |    51.99 |     9.83 |  5.44x |  5.29x |    0.87 |     1894 |    10302 | 15/15
+
+  -> concurrent miner time: 8 threads = 9.54 ms, 16 threads = 9.71 ms  =>  using 8 threads for A and C
+
+----------------------------------------------------------------------------------------------------
+  EXPERIMENT A: Vary transactions per block  (conflict = 25%, threads = 8)
+----------------------------------------------------------------------------------------------------
+       N |    N |   T |  confl | serMinMs | conMinMs | serValMs | conValMs | minSpd | valSpd |  aborts |   serTPS |   conTPS | valid
+  ------------------------------------------------------------------------------------------------------------------------------------
+      50 |   50 |   8 |  26.0% |    24.53 |     4.88 |    22.17 |     4.27 |  5.03x |  5.20x |    3.20 |     2038 |    10244 | 15/15
+     100 |  100 |   8 |  25.0% |    47.58 |     8.64 |    46.50 |     9.27 |  5.51x |  5.02x |    2.40 |     2102 |    11573 | 15/15
+     300 |  300 |   8 |  25.0% |   155.54 |    28.02 |   152.70 |    30.88 |  5.55x |  4.95x |    1.60 |     1929 |    10708 | 15/15
+     400 |  400 |   8 |  25.0% |   202.77 |    39.56 |   200.47 |    46.67 |  5.13x |  4.30x |    3.53 |     1973 |    10112 | 15/15
+     500 |  500 |   8 |  25.0% |   258.92 |    44.43 |   257.64 |    51.65 |  5.83x |  4.99x |    6.00 |     1931 |    11254 | 15/15
+
+----------------------------------------------------------------------------------------------------
+  EXPERIMENT C: Vary conflict %  (N = 100 tx/block, threads = 8)
+----------------------------------------------------------------------------------------------------
+   conf% |    N |   T |  confl | serMinMs | conMinMs | serValMs | conValMs | minSpd | valSpd |  aborts |   serTPS |   conTPS | valid
+  ------------------------------------------------------------------------------------------------------------------------------------
+      10 |  100 |   8 |  10.0% |    53.44 |     9.71 |    53.56 |     9.72 |  5.50x |  5.51x |    0.00 |     1871 |    10298 | 15/15
+      25 |  100 |   8 |  25.0% |    48.29 |     9.40 |    48.76 |     9.66 |  5.14x |  5.05x |    1.40 |     2071 |    10641 | 15/15
+      50 |  100 |   8 |  50.0% |    45.57 |     8.53 |    43.52 |     9.72 |  5.35x |  4.48x |    4.73 |     2194 |    11730 | 15/15
+      90 |  100 |   8 |  90.0% |    39.02 |     7.96 |    33.91 |    10.70 |  4.90x |  3.17x |   23.73 |     2563 |    12563 | 15/15
+
+  [CSV] Wrote ../results/concurrency/experiment_A.csv, experiment_B.csv, experiment_C.csv
+====================================================================================================
+  All experiments complete.
+====================================================================================================

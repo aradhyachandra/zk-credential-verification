@@ -1,0 +1,5 @@
+experiment,param,txCount,threads,conflictTargetPct,conflictMeasuredPct,serialMinerMs,serialMinerIqr,concMinerMs,concMinerIqr,serialValidatorMs,serialValidatorIqr,concValidatorMs,concValidatorIqr,serialTput,concMinerTput,concValidatorTput,minerSpeedup,validatorSpeedup,avgAborts,bgEdges,criticalPath,reverted,validRuns,runs
+C_conflict,10,100,8,10,10.0,53.441,1.512,9.711,0.888,53.563,2.108,9.717,0.958,1871,10298,10291,5.503,5.512,0.00,6,3,1,15,15
+C_conflict,25,100,8,25,25.0,48.290,1.371,9.398,0.707,48.765,1.789,9.659,0.732,2071,10641,10353,5.138,5.049,1.40,21,10,5,15,15
+C_conflict,50,100,8,50,50.0,45.572,1.783,8.525,0.428,43.518,0.946,9.717,0.598,2194,11730,10292,5.346,4.479,4.73,40,17,9,15,15
+C_conflict,90,100,8,90,90.0,39.017,1.930,7.960,0.381,33.906,1.753,10.699,0.432,2563,12563,9347,4.902,3.169,23.73,85,32,15,15,15
