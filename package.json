@@ -9,7 +9,10 @@
     "deploy:sepolia": "node scripts/compile.js && node scripts/deploy_sepolia.js",
     "test:sepolia": "node scripts/e2e_sepolia.js",
     "compile": "node scripts/compile.js",
-    "test": "node scripts/compile.js && node scripts/e2e_test.js"
+    "test": "node scripts/compile.js && node scripts/e2e_test.js",
+    "demo": "node scripts/serve_demo.js",
+    "add-issuer": "node scripts/add_issuer.js",
+    "vendor": "node scripts/vendor_demo.js"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +23,7 @@
     "circomlibjs": "0.1.7",
     "ethers": "6.13.4",
     "ganache": "7.9.2",
+    "poseidon-lite": "0.3.0",
     "snarkjs": "0.7.5",
     "solc": "0.8.24"
   }

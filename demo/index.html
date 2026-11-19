@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZK Credential Demo</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5b6470; --line: #dde1e6;
+    --accent: #3655d4; --accent-text: #ffffff; --ok: #1f7a3d; --ok-bg: #e6f4ea; --bad: #b42318; --bad-bg: #fdecea;
+    --code-bg: #f0f2f5; --private: #8a5a00; --private-bg: #fff6e0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111418; --card: #1a1e24; --text: #e6e9ee; --muted: #9aa3ae; --line: #2c323a;
+      --accent: #6d86f0; --accent-text: #0b0d10; --ok: #6fcf8f; --ok-bg: #16291d; --bad: #f28b82; --bad-bg: #2d1715;
+      --code-bg: #22272e; --private: #f0c060; --private-bg: #2a2312;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 12px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text);
+         display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; }
+  .role { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); }
+  input, select { width: 100%; margin-top: 3px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+                  background: var(--bg); color: var(--text); font: inherit; }
+  .private input, .private select { border-color: var(--private); background: var(--private-bg); }
+  button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent);
+           color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; margin: 0 6px 6px 0; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--code-bg); color: var(--muted); }
+  .tag.private { background: var(--private-bg); color: var(--private); }
+  .out { margin-top: 10px; font-size: 14px; }
+  .msg { padding: 8px 10px; border-radius: 6px; margin-top: 8px; overflow-wrap: anywhere; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.bad { background: var(--bad-bg); color: var(--bad); }
+  .msg.info { background: var(--code-bg); color: var(--text); }
+  code, pre { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: var(--code-bg); padding: 10px; border-radius: 6px; overflow-x: auto; margin: 8px 0 0; max-height: 220px; }
+  a { color: var(--accent); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .kv div { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy-preserving academic credential verification</h1>
+  <p class="sub">CSD436 Group 10 · Groth16 zk-SNARK · Sepolia testnet. The chain stores only a Poseidon commitment; the employer learns only "GPA ≥ threshold".</p>
+
+  <section class="card">
+    <div class="head"><h2>Network &amp; wallet</h2></div>
+    <div class="kv" id="netInfo"><div>Registry</div><div>loading deployments/sepolia.json…</div></div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnConnect">Connect MetaMask</button>
+      <span id="walletInfo" class="note">Not connected. Without a wallet the page can still compute, prove and simulate (eth_call).</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head"><span class="num">1</span><h2>University commits the credential</h2><span class="role">caller must be an authorised issuer</span></div>
+    <div class="grid private">
+      <label>Student ID <input id="studentId" type="number" value="10001" min="1"></label>
+      <label>Degree <select id="degree"><option value="1">B.Tech</option><option value="2">M.Tech</option><option value="3">PhD</option></select></label>
+      <label>GPA (0–10) <input id="gpa" type="number" value="8.42" step="0.01" min="0" max="10"></label>
+      <label>Salt (secret) <input id="salt"></label>
+    </div>
+    <p class="note"><span class="tag private">private</span> fields stay in this browser (handed to the student). Only the commitment goes on-chain.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="secondary" id="btnSalt">New random salt</button>
+      <button id="btnCommit">Commit on-chain</button>
+    </div>
+    <div class="out" id="out1"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><span class="num">2</span><h2>Student generates the proof</h2><span class="role">runs locally, nothing is sent</span></div>
+    <div class="grid">
+      <label>Employer's threshold (GPA ≥) <input id="threshold" type="number" value="8.00" step="0.01" min="0" max="10"></label>
+      <label>Employer address (proof bound to it) <input id="employer" placeholder="0x… (defaults to connected account)"></label>
+      <label>Valid for (minutes) <input id="validMin" type="number" value="60" min="1"></label>
+      <label>Request nonce <input id="nonce"></label>
+    </div>
+    <p class="note">The employer issues the threshold, nonce and its own address; the proof is only valid for that request, that caller and until the expiry.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="secondary" id="btnNonce">New nonce</button>
+      <button id="btnProve">Generate proof</button>
+    </div>
+    <div class="out" id="out2"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><span class="num">3</span><h2>Employer verifies on-chain</h2><span class="role">CredentialRegistry.verifyProof</span></div>
+    <div class="row">
+      <button id="btnVerify" disabled>Verify on-chain</button>
+      <button class="secondary" id="btnSimulate" disabled>Simulate only (eth_call)</button>
+      <button class="secondary" id="btnReplay" disabled>Replay proof</button>
+    </div>
+    <p class="note">"Replay proof" submits the exact same proof again (simulated with eth_call, so no gas is spent). The contract must reject it because the nonce is already used.</p>
+    <div class="out" id="out3"></div>
+  </section>
+</main>
+
+<script src="vendor/ethers-6.13.4.umd.min.js"></script>
+<script src="vendor/snarkjs-0.7.5.min.js"></script>
+<script src="vendor/poseidon-lite-0.3.0-poseidon4.js"></script>
+<script>
+"use strict";
+const RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+const CHAIN_ID = 11155111n;
+const WASM = "../build/credential_js/credential.wasm";
+const ZKEY = "../build/credential.zkey";
+const ABI = [
+  "function admin() view returns (address)",
+  "function isIssuer(address) view returns (bool)",
+  "function issuerOf(uint256) view returns (address)",
+  "function revoked(uint256) view returns (bool)",
+  "function usedNonces(uint256) view returns (bool)",
+  "function commitCredential(uint256 commitment)",
+  "function verifyProof(uint256[2] a, uint256[2][2] b, uint256[2] c, uint256 commitment, uint256 threshold, uint256 nonce, uint256 expiry) returns (bool)",
+  "event CredentialCommitted(uint256 indexed commitment, address indexed issuer)",
+  "event ProofVerified(uint256 indexed commitment, uint256 threshold, address indexed verifier)",
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const short = (x) => { const s = String(x); return s.length > 22 ? s.slice(0, 12) + "…" + s.slice(-8) : s; };
+const ETHERSCAN = "https://sepolia.etherscan.io";
+const txLink = (h) => `<a href="${ETHERSCAN}/tx/${h}" target="_blank" rel="noopener">${short(h)}</a>`;
+const addrLink = (a) => `<a href="${ETHERSCAN}/address/${a}" target="_blank" rel="noopener">${short(a)}</a>`;
+function show(id, kind, html, append = false) {
+  const div = `<div class="msg ${kind}">${html}</div>`;
+  $(id).innerHTML = append ? $(id).innerHTML + div : div;
+}
+
+const state = { deployment: null, read: null, regRead: null, signer: null, account: null, vkey: null,
+                cred: null, proof: null, lastBlock: 0 };
+window.demo = state;   // handy for inspection in the browser console
+
+const rand248 = () => BigInt(ethers.hexlify(ethers.randomBytes(31)));       // < BN254 field size
+const reasonOf = (e) => e?.revert?.args?.[0] ?? e?.reason ?? e?.info?.error?.message ?? e?.shortMessage ?? e?.message ?? String(e);
+const isRevert = (e) => e?.code === "CALL_EXCEPTION" || !!e?.revert || !!e?.reason;
+
+async function retry(fn, tries = 5) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (isRevert(e) || i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * i));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- credential (step 1 inputs)
+function readCredential() {
+  const studentId = BigInt($("studentId").value || 0);
+  const degree = BigInt($("degree").value);
+  const gpa = BigInt(Math.round(Number($("gpa").value) * 100));
+  const salt = BigInt($("salt").value || 0);
+  if (studentId <= 0n) throw new Error("student ID must be positive");
+  if (gpa < 0n || gpa > 1000n) throw new Error("GPA must be between 0 and 10");
+  if (salt <= 0n) throw new Error("salt missing - click New random salt");
+  const commitment = window.poseidon4([studentId, degree, gpa, salt]);
+  return { studentId, degree, gpa, salt, commitment };
+}
+
+// newest block we know about (reads use it as blockTag, so a lagging RPC node cannot return older state)
+async function refreshBlock() {
+  state.lastBlock = Math.max(state.lastBlock, await retry(() => state.read.getBlockNumber()));
+  return state.lastBlock;
+}
+
+async function commitmentStatus(commitment) {
+  await refreshBlock();
+  const [issuer, rev] = await Promise.all([
+    retry(() => state.regRead.issuerOf(commitment, { blockTag: state.lastBlock || "latest" })),
+    retry(() => state.regRead.revoked(commitment, { blockTag: state.lastBlock || "latest" }))]);
+  return { issuer, revoked: rev, exists: issuer !== ethers.ZeroAddress };
+}
+
+// ---------------------------------------------------------------- setup
+async function init() {
+  $("salt").value = rand248().toString();
+  $("nonce").value = rand248().toString();
+  state.deployment = await (await fetch("../deployments/sepolia.json")).json();
+  state.vkey = await (await fetch("../build/verification_key.json")).json();
+  state.read = new ethers.JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
+  const reg = state.deployment.contracts.CredentialRegistry.address;
+  state.regRead = new ethers.Contract(reg, ABI, state.read);
+  state.lastBlock = await retry(() => state.read.getBlockNumber());
+  const admin = await retry(() => state.regRead.admin());
+  $("netInfo").innerHTML = `
+    <div>Network</div><div>Sepolia (chain 11155111), block ${state.lastBlock}</div>
+    <div>CredentialRegistry</div><div>${addrLink(reg)}</div>
+    <div>Groth16Verifier</div><div>${addrLink(state.deployment.contracts.Groth16Verifier.address)}</div>
+    <div>Admin</div><div>${addrLink(admin)}</div>`;
+}
+
+async function connectWallet() {
+  if (!window.ethereum) { show("out1", "bad", "MetaMask not found in this browser. You can still use \"Simulate only\"."); return; }
+  try {
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
+    } catch (e) { throw new Error("please switch MetaMask to the Sepolia network (" + reasonOf(e) + ")"); }
+    const bp = new ethers.BrowserProvider(window.ethereum);
+    state.signer = await bp.getSigner();
+    state.account = await state.signer.getAddress();
+    await refreshWallet();
+  } catch (e) { $("walletInfo").innerHTML = `<span style="color:var(--bad)">${esc(reasonOf(e))}</span>`; }
+}
+
+async function refreshWallet() {
+  if (!state.account) return;
+  const [bal, issuer] = await Promise.all([retry(() => state.read.getBalance(state.account)),
+                                           retry(() => state.regRead.isIssuer(state.account))]);
+  $("walletInfo").innerHTML = `Connected ${addrLink(state.account)} · ${Number(ethers.formatEther(bal)).toFixed(4)} ETH · ` +
+    (issuer ? `<span class="tag">authorised issuer</span>` : `<span class="tag">not an issuer</span>`);
+  if (!$("employer").value) $("employer").value = state.account;
+  $("btnVerify").disabled = !state.proof;
+}
+
+if (window.ethereum) {
+  window.ethereum.on?.("accountsChanged", async (a) => { state.account = a[0] || null;
+    if (state.account) { state.signer = await new ethers.BrowserProvider(window.ethereum).getSigner(); await refreshWallet(); } });
+  window.ethereum.on?.("chainChanged", () => location.reload());
+}
+
+// send a tx through MetaMask, after an eth_call pre-check from the same address (clean revert reasons)
+async function sendChecked(method, args, outId) {
+  const pre = new ethers.Contract(state.regRead.target, ABI, new ethers.VoidSigner(state.account, state.read));
+  await refreshBlock();
+  await retry(() => pre[method].staticCall(...args, { blockTag: state.lastBlock }));
+  const reg = new ethers.Contract(state.regRead.target, ABI, state.signer);
+  show(outId, "info", "Confirm the transaction in MetaMask…", true);
+  const t0 = performance.now();
+  const tx = await reg[method](...args);
+  show(outId, "info", `Submitted ${txLink(tx.hash)} - waiting for a block…`, true);
+  const r = await tx.wait(1);
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  while ((await retry(() => state.read.getBlockNumber())) < r.blockNumber) await new Promise((x) => setTimeout(x, 1000));
+  state.lastBlock = Math.max(state.lastBlock, r.blockNumber);
+  return { r, secs };
+}
+
+// ---------------------------------------------------------------- step 1: commit
+async function commit() {
+  $("out1").innerHTML = "";
+  try {
+    const c = readCredential();
+    state.cred = c;
+    show("out1", "info", `commitment = Poseidon(studentId, degree, GPA×100 = ${c.gpa}, salt)<br><code>${c.commitment}</code>`);
+    const st = await commitmentStatus(c.commitment);
+    if (st.exists) {
+      show("out1", st.revoked ? "bad" : "ok", `Already on-chain, committed by ${addrLink(st.issuer)}${st.revoked ? " - <b>revoked</b>" : ""}. The student can use it.`, true);
+      return;
+    }
+    if (!state.signer) { show("out1", "bad", "Connect MetaMask (an authorised issuer account) to commit.", true); return; }
+    if (!(await retry(() => state.regRead.isIssuer(state.account)))) {
+      show("out1", "bad", `${short(state.account)} is not an authorised issuer. The admin adds issuers: <code>node scripts/add_issuer.js ${state.account}</code>`, true);
+      return;
+    }
+    const { r, secs } = await sendChecked("commitCredential", [c.commitment], "out1");
+    show("out1", "ok", `Committed in block ${r.blockNumber} · gas ${r.gasUsed} · confirmed in ${secs} s · ${txLink(r.hash)}`, true);
+    refreshWallet();
+  } catch (e) { show("out1", "bad", "Rejected: " + esc(reasonOf(e)), true); }
+}
+
+// ---------------------------------------------------------------- step 2: prove
+async function prove() {
+  $("out2").innerHTML = "";
+  state.proof = null; $("btnVerify").disabled = $("btnSimulate").disabled = $("btnReplay").disabled = true;
+  try {
+    const c = readCredential();
+    state.cred = c;
+    const threshold = BigInt(Math.round(Number($("threshold").value) * 100));
+    const employer = ($("employer").value || state.account || "").trim();
+    if (!ethers.isAddress(employer)) throw new Error("enter the employer's address (or connect MetaMask)");
+    const nonce = BigInt($("nonce").value || 0);
+    if (nonce <= 0n) throw new Error("nonce missing - click New nonce");
+    const now = (await retry(() => state.read.getBlock("latest"))).timestamp;
+    const expiry = BigInt(now + 60 * Number($("validMin").value || 60));
+    const input = { commitment: c.commitment.toString(), threshold: threshold.toString(), nonce: nonce.toString(),
+      verifierAddr: BigInt(employer).toString(), expiry: expiry.toString(),
+      studentId: c.studentId.toString(), degree: c.degree.toString(), gpa: c.gpa.toString(), salt: c.salt.toString() };
+    show("out2", "info", "Computing witness and Groth16 proof in the browser…");
+    const t0 = performance.now();
+    let res;
+    try { res = await snarkjs.groth16.fullProve(input, WASM, ZKEY); }
+    catch (e) {
+      const why = c.gpa < threshold ? `GPA ${(Number(c.gpa) / 100).toFixed(2)} is below ${(Number(threshold) / 100).toFixed(2)}`
+                                    : "the private data does not match the commitment";
+      throw new Error(`no proof can be generated: ${why} (circuit constraint fails)`);
+    }
+    const ms = performance.now() - t0;
+    const valid = await snarkjs.groth16.verify(state.vkey, res.publicSignals, res.proof);
+    const p = res.proof;
+    state.proof = { threshold, nonce, expiry, employer, ms, valid, publicSignals: res.publicSignals, proof: p,
+      a: [p.pi_a[0], p.pi_a[1]], b: [[p.pi_b[0][1], p.pi_b[0][0]], [p.pi_b[1][1], p.pi_b[1][0]]], c: [p.pi_c[0], p.pi_c[1]],
+      commitment: c.commitment };
+    show("out2", valid ? "ok" : "bad", `Proof generated in ${ms.toFixed(0)} ms · off-chain check: ${valid ? "valid" : "INVALID"} · 256 bytes`);
+    $("out2").innerHTML += `<p class="note">What the employer receives (no student ID, degree, GPA or salt):</p><pre>${esc(JSON.stringify({
+      a: state.proof.a, b: state.proof.b, c: state.proof.c,
+      public: { commitment: res.publicSignals[0], threshold: res.publicSignals[1], nonce: res.publicSignals[2],
+                verifierAddr: ethers.toBeHex(BigInt(res.publicSignals[3]), 20), expiry: res.publicSignals[4] } }, null, 2))}</pre>`;
+    $("btnSimulate").disabled = $("btnReplay").disabled = false;
+    $("btnVerify").disabled = !state.signer;
+    $("out3").innerHTML = "";
+  } catch (e) { show("out2", "bad", esc(reasonOf(e))); }
+}
+
+const verifyArgs = (p) => [p.a, p.b, p.c, p.commitment, p.threshold, p.nonce, p.expiry];
+
+// ---------------------------------------------------------------- step 3: verify / simulate / replay
+async function simulate(label, from) {
+  const p = state.proof;
+  const caller = from || state.account || p.employer;
+  const reg = new ethers.Contract(state.regRead.target, ABI, new ethers.VoidSigner(caller, state.read));
+  try {
+    await refreshBlock();
+    await retry(() => reg.verifyProof.staticCall(...verifyArgs(p), { blockTag: state.lastBlock }));
+    show("out3", "ok", `${label}: <b>accepted</b> (eth_call as ${short(caller)}, block ${state.lastBlock}) - GPA ≥ ${(Number(p.threshold) / 100).toFixed(2)} proven.`, true);
+    return true;
+  } catch (e) {
+    if (!isRevert(e)) throw e;
+    show("out3", "bad", `${label}: <b>rejected</b> by the contract - "${esc(reasonOf(e))}" (eth_call as ${short(caller)})`, true);
+    return false;
+  }
+}
+
+async function verify() {
+  const p = state.proof;
+  try {
+    if (state.account.toLowerCase() !== p.employer.toLowerCase())
+      show("out3", "info", `Note: connected account ${short(state.account)} is not the employer the proof is bound to (${short(p.employer)}) - expect "invalid proof" (front-running protection).`, true);
+    const { r, secs } = await sendChecked("verifyProof", verifyArgs(p), "out3");
+    const ev = r.logs.map((l) => { try { return state.regRead.interface.parseLog(l); } catch { return null; } }).find((x) => x?.name === "ProofVerified");
+    show("out3", "ok", `<b>Verified on-chain</b>: ProofVerified(commitment, threshold ${ev?.args.threshold}, verifier ${short(ev?.args.verifier)}) · block ${r.blockNumber} · gas ${r.gasUsed} · confirmed in ${secs} s · ${txLink(r.hash)}`, true);
+    $("btnReplay").disabled = false;
+    refreshWallet();
+  } catch (e) { show("out3", "bad", "Rejected: " + esc(reasonOf(e)), true); }
+}
+
+async function replay() {
+  await refreshBlock();
+  const used = await retry(() => state.regRead.usedNonces(state.proof.nonce, { blockTag: state.lastBlock }));
+  show("out3", "info", `Replaying the same proof · nonce already used on-chain: ${used}`, true);
+  await simulate("Replay");
+}
+
+// disable a button while its action runs; `after` decides whether it is enabled again
+function guard(fn, after = () => true) { return async (ev) => { const b = ev.currentTarget; b.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); alert(reasonOf(e)); } finally { b.disabled = !after(); } }; }
+
+$("btnConnect").onclick = guard(connectWallet);
+$("btnSalt").onclick = () => { $("salt").value = rand248().toString(); $("out1").innerHTML = ""; };
+$("btnNonce").onclick = () => { $("nonce").value = rand248().toString(); };
+$("btnCommit").onclick = guard(commit);
+$("btnProve").onclick = guard(prove);
+$("btnVerify").onclick = guard(verify, () => false);            // a proof can be verified only once
+$("btnSimulate").onclick = guard(() => simulate("Simulated verification"));
+$("btnReplay").onclick = guard(replay);
+init().catch((e) => { $("netInfo").innerHTML = `<div>Error</div><div style="color:var(--bad)">${esc(reasonOf(e))} - is the page served by <code>npm run demo</code>?</div>`; });
+</script>
+</body>
+</html>
