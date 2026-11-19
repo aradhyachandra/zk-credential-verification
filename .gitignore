@@ -9,3 +9,7 @@ build/cred_0.zkey
 !.env.example
 
 .DS_Store
+
+# Java build output
+concurrency/out/
+__pycache__/
