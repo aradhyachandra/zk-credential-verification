@@ -1,0 +1,35 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployedAt": "2026-11-19T19:03:31.245Z",
+  "deployer": "0xd05E024E61b039AA1035625eDAC08b190dD13E32",
+  "solc": "0.8.24+commit.e11b9ed9.Emscripten.clang",
+  "contracts": {
+    "Groth16Verifier": {
+      "address": "0x36413d9da0fBf48cb6faAF775fAD5d42B8c899BE",
+      "addressLink": "https://sepolia.etherscan.io/address/0x36413d9da0fBf48cb6faAF775fAD5d42B8c899BE",
+      "hash": "0xdf2f2da68255ccd2ed435bc7972e3a7c2bbd2fcaf7c1a22f5a6495454d158b1c",
+      "block": 12170316,
+      "status": 1,
+      "gasUsed": 2867600,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.0000000000516168",
+      "submitMs": 808,
+      "confirmMs": 18377,
+      "etherscan": "https://sepolia.etherscan.io/tx/0xdf2f2da68255ccd2ed435bc7972e3a7c2bbd2fcaf7c1a22f5a6495454d158b1c"
+    },
+    "CredentialRegistry": {
+      "address": "0xf25a555423867bAcB126F0304cc946302AD30D6B",
+      "addressLink": "https://sepolia.etherscan.io/address/0xf25a555423867bAcB126F0304cc946302AD30D6B",
+      "hash": "0x27c2d0bf24bc64cf619b0485efe2b21021c475279cf0328c5f4d0554203a0fe4",
+      "block": 12170317,
+      "status": 1,
+      "gasUsed": 3991589,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.000000000071848602",
+      "submitMs": 832,
+      "confirmMs": 14074,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x27c2d0bf24bc64cf619b0485efe2b21021c475279cf0328c5f4d0554203a0fe4"
+    }
+  }
+}

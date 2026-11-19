@@ -1,0 +1,302 @@
+{
+  "network": "sepolia",
+  "ranAt": "2026-11-19T19:07:19.586Z",
+  "deployment": {
+    "network": "sepolia",
+    "chainId": 11155111,
+    "deployedAt": "2026-11-19T19:03:31.245Z",
+    "deployer": "0xd05E024E61b039AA1035625eDAC08b190dD13E32",
+    "solc": "0.8.24+commit.e11b9ed9.Emscripten.clang",
+    "contracts": {
+      "Groth16Verifier": {
+        "address": "0x36413d9da0fBf48cb6faAF775fAD5d42B8c899BE",
+        "addressLink": "https://sepolia.etherscan.io/address/0x36413d9da0fBf48cb6faAF775fAD5d42B8c899BE",
+        "hash": "0xdf2f2da68255ccd2ed435bc7972e3a7c2bbd2fcaf7c1a22f5a6495454d158b1c",
+        "block": 12170316,
+        "status": 1,
+        "gasUsed": 2867600,
+        "gasPriceGwei": 1.8e-8,
+        "feeEth": "0.0000000000516168",
+        "submitMs": 808,
+        "confirmMs": 18377,
+        "etherscan": "https://sepolia.etherscan.io/tx/0xdf2f2da68255ccd2ed435bc7972e3a7c2bbd2fcaf7c1a22f5a6495454d158b1c"
+      },
+      "CredentialRegistry": {
+        "address": "0xf25a555423867bAcB126F0304cc946302AD30D6B",
+        "addressLink": "https://sepolia.etherscan.io/address/0xf25a555423867bAcB126F0304cc946302AD30D6B",
+        "hash": "0x27c2d0bf24bc64cf619b0485efe2b21021c475279cf0328c5f4d0554203a0fe4",
+        "block": 12170317,
+        "status": 1,
+        "gasUsed": 3991589,
+        "gasPriceGwei": 1.8e-8,
+        "feeEth": "0.000000000071848602",
+        "submitMs": 832,
+        "confirmMs": 14074,
+        "etherscan": "https://sepolia.etherscan.io/tx/0x27c2d0bf24bc64cf619b0485efe2b21021c475279cf0328c5f4d0554203a0fe4"
+      }
+    }
+  },
+  "roles": {
+    "admin": "0xd05E024E61b039AA1035625eDAC08b190dD13E32",
+    "university": "0xe611d1f804b419E4ee104339756aFBb57e28bC81",
+    "employer": "0xB54D3D0874de73f7816686c6a4771d7A939054cB",
+    "univ2": "0x381419a7982e7A1Efe727613Da69c2Bb5D815A5E",
+    "eve": "0x73Ce15D47FEd45E5cec4B6Ad001e621539E92E07"
+  },
+  "results": [
+    {
+      "name": "admin.addIssuer(univ)",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 127170, confirmed in 35.3 s",
+      "tx": "0x83332b9df9cab8b1ae812c45f2a550121be0ce2defdda63342ff9dc4b00930b4",
+      "etherscan": "https://sepolia.etherscan.io/tx/0x83332b9df9cab8b1ae812c45f2a550121be0ce2defdda63342ff9dc4b00930b4"
+    },
+    {
+      "name": "eve.addIssuer(eve)                       [non-admin]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"onlyAdmin\""
+    },
+    {
+      "name": "univ.commitCredential(C)",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 130018, confirmed in 9.9 s",
+      "tx": "0xf0bb57c939c99b1d87b9f7ef20a96aea32d0f2858f8903b8aeb5ba18253a33a6",
+      "etherscan": "https://sepolia.etherscan.io/tx/0xf0bb57c939c99b1d87b9f7ef20a96aea32d0f2858f8903b8aeb5ba18253a33a6"
+    },
+    {
+      "name": "univ.commitCredential(C)                 [duplicate]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"commitment exists\""
+    },
+    {
+      "name": "eve.commitCredential(X)                  [not an issuer]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"onlyIssuer\""
+    },
+    {
+      "name": "univ.commitCredential(C_low)             [GPA 7.50 student]",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 130018, confirmed in 9.6 s",
+      "tx": "0xe7e057997216cc99502d1c482328c692f020b2786745346ca8ce02d23ec8701c",
+      "etherscan": "https://sepolia.etherscan.io/tx/0xe7e057997216cc99502d1c482328c692f020b2786745346ca8ce02d23ec8701c"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n1)        [honest]",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 357577, confirmed in 26.4 s",
+      "tx": "0xa1375cf0668baa63c9bc7e35fd59bbab2f24892a044d8c374dd526b3db81e987",
+      "etherscan": "https://sepolia.etherscan.io/tx/0xa1375cf0668baa63c9bc7e35fd59bbab2f24892a044d8c374dd526b3db81e987"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n1)        [replayed proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"nonce used (replay)\"; sent anyway -> mined with status 0 (failed), gas 39832",
+      "tx": "0x4ce80c6ae676edbcc4376401bd131da92a1734167f2af479989b0c16d5ba99fb",
+      "etherscan": "https://sepolia.etherscan.io/tx/0x4ce80c6ae676edbcc4376401bd131da92a1734167f2af479989b0c16d5ba99fb"
+    },
+    {
+      "name": "eve.verifyProof(C, 8.00, n2)             [front-run: copied proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"invalid proof\""
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n2)        [after front-run attempt]",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 357577, confirmed in 13.7 s",
+      "tx": "0xec26afc8f5faad19d92e5525c1e43d24a858d44b6554528191ce5390d0532266",
+      "etherscan": "https://sepolia.etherscan.io/tx/0xec26afc8f5faad19d92e5525c1e43d24a858d44b6554528191ce5390d0532266"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n3)        [proof was for 7.00]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"invalid proof\""
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n4)        [tampered proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"invalid proof\""
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n5)        [expired proof]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"proof expired\""
+    },
+    {
+      "name": "student with GPA 7.50 tries to prove GPA >= 8.00",
+      "expect": "NO PROOF",
+      "status": "NO PROOF"
+    },
+    {
+      "name": "claims GPA 9.00 for commitment C (wrong data)",
+      "expect": "NO PROOF",
+      "status": "NO PROOF"
+    },
+    {
+      "name": "admin.addIssuer(univ2)",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 127170, confirmed in 9.6 s",
+      "tx": "0x56aa18ff4a25da57b23ea37aab757e8e3736938356822f60051295bbcea0e74d",
+      "etherscan": "https://sepolia.etherscan.io/tx/0x56aa18ff4a25da57b23ea37aab757e8e3736938356822f60051295bbcea0e74d"
+    },
+    {
+      "name": "univ2.revokeCredential(C)                [not original issuer]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"only original issuer\""
+    },
+    {
+      "name": "univ.revokeCredential(C)",
+      "expect": "PASS",
+      "status": "PASS",
+      "detail": "gas = 130129, confirmed in 39.0 s",
+      "tx": "0x0b08faaa0632d7ac5a1dc593029e5021ef40ce2124580c8eb43c08f0c7691424",
+      "etherscan": "https://sepolia.etherscan.io/tx/0x0b08faaa0632d7ac5a1dc593029e5021ef40ce2124580c8eb43c08f0c7691424"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n6)        [after revocation]",
+      "expect": "REVERT",
+      "status": "REVERT",
+      "detail": "\"credential revoked\""
+    }
+  ],
+  "transactions": [
+    {
+      "name": "fund university wallet",
+      "hash": "0x3fb7d327a50989dd2f1d104c49e90cc12e534f57f76b6d490f2802e9f933d278",
+      "block": 12170321,
+      "status": 1,
+      "gasUsed": 204600,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.0000000000036828",
+      "submitMs": 840,
+      "confirmMs": 11037,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x3fb7d327a50989dd2f1d104c49e90cc12e534f57f76b6d490f2802e9f933d278"
+    },
+    {
+      "name": "fund employer wallet",
+      "hash": "0x3f89608d51f695a9ce99441ff1325c8d2994332643fe487ce53b0b15cd22169b",
+      "block": 12170322,
+      "status": 1,
+      "gasUsed": 204600,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.0000000000036828",
+      "submitMs": 816,
+      "confirmMs": 11193,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x3f89608d51f695a9ce99441ff1325c8d2994332643fe487ce53b0b15cd22169b"
+    },
+    {
+      "name": "admin.addIssuer(univ)",
+      "hash": "0x83332b9df9cab8b1ae812c45f2a550121be0ce2defdda63342ff9dc4b00930b4",
+      "block": 12170325,
+      "status": 1,
+      "gasUsed": 127170,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.00000000000228906",
+      "submitMs": 784,
+      "confirmMs": 35297,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x83332b9df9cab8b1ae812c45f2a550121be0ce2defdda63342ff9dc4b00930b4"
+    },
+    {
+      "name": "univ.commitCredential(C)",
+      "hash": "0xf0bb57c939c99b1d87b9f7ef20a96aea32d0f2858f8903b8aeb5ba18253a33a6",
+      "block": 12170326,
+      "status": 1,
+      "gasUsed": 130018,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.000000000002340324",
+      "submitMs": 864,
+      "confirmMs": 9897,
+      "etherscan": "https://sepolia.etherscan.io/tx/0xf0bb57c939c99b1d87b9f7ef20a96aea32d0f2858f8903b8aeb5ba18253a33a6"
+    },
+    {
+      "name": "univ.commitCredential(C_low)             [GPA 7.50 student]",
+      "hash": "0xe7e057997216cc99502d1c482328c692f020b2786745346ca8ce02d23ec8701c",
+      "block": 12170327,
+      "status": 1,
+      "gasUsed": 130018,
+      "gasPriceGwei": 1.8e-8,
+      "feeEth": "0.000000000002340324",
+      "submitMs": 592,
+      "confirmMs": 9587,
+      "etherscan": "https://sepolia.etherscan.io/tx/0xe7e057997216cc99502d1c482328c692f020b2786745346ca8ce02d23ec8701c"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n1)        [honest]",
+      "hash": "0xa1375cf0668baa63c9bc7e35fd59bbab2f24892a044d8c374dd526b3db81e987",
+      "block": 12170329,
+      "status": 1,
+      "gasUsed": 357577,
+      "gasPriceGwei": 1.7e-8,
+      "feeEth": "0.000000000006078809",
+      "submitMs": 588,
+      "confirmMs": 26394,
+      "etherscan": "https://sepolia.etherscan.io/tx/0xa1375cf0668baa63c9bc7e35fd59bbab2f24892a044d8c374dd526b3db81e987"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n1)        [replayed proof] (sent on-chain)",
+      "hash": "0x4ce80c6ae676edbcc4376401bd131da92a1734167f2af479989b0c16d5ba99fb",
+      "block": 12170330,
+      "status": 0,
+      "gasUsed": 39832,
+      "gasPriceGwei": 1.7e-8,
+      "feeEth": "0.000000000000677144",
+      "confirmMs": 9861,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x4ce80c6ae676edbcc4376401bd131da92a1734167f2af479989b0c16d5ba99fb"
+    },
+    {
+      "name": "employer.verifyProof(C, 8.00, n2)        [after front-run attempt]",
+      "hash": "0xec26afc8f5faad19d92e5525c1e43d24a858d44b6554528191ce5390d0532266",
+      "block": 12170331,
+      "status": 1,
+      "gasUsed": 357577,
+      "gasPriceGwei": 1.7e-8,
+      "feeEth": "0.000000000006078809",
+      "submitMs": 612,
+      "confirmMs": 13747,
+      "etherscan": "https://sepolia.etherscan.io/tx/0xec26afc8f5faad19d92e5525c1e43d24a858d44b6554528191ce5390d0532266"
+    },
+    {
+      "name": "admin.addIssuer(univ2)",
+      "hash": "0x56aa18ff4a25da57b23ea37aab757e8e3736938356822f60051295bbcea0e74d",
+      "block": 12170332,
+      "status": 1,
+      "gasUsed": 127170,
+      "gasPriceGwei": 1.7e-8,
+      "feeEth": "0.00000000000216189",
+      "submitMs": 595,
+      "confirmMs": 9601,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x56aa18ff4a25da57b23ea37aab757e8e3736938356822f60051295bbcea0e74d"
+    },
+    {
+      "name": "univ.revokeCredential(C)",
+      "hash": "0x0b08faaa0632d7ac5a1dc593029e5021ef40ce2124580c8eb43c08f0c7691424",
+      "block": 12170335,
+      "status": 1,
+      "gasUsed": 130129,
+      "gasPriceGwei": 1.6e-8,
+      "feeEth": "0.000000000002082064",
+      "submitMs": 607,
+      "confirmMs": 38961,
+      "etherscan": "https://sepolia.etherscan.io/tx/0x0b08faaa0632d7ac5a1dc593029e5021ef40ce2124580c8eb43c08f0c7691424"
+    }
+  ],
+  "confirmationSeconds": {
+    "median": 13.747,
+    "min": 9.587,
+    "max": 38.961
+  }
+}
