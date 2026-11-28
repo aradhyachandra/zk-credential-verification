@@ -4,112 +4,212 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZK Credential Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5b6470; --line: #dde1e6;
-    --accent: #3655d4; --accent-text: #ffffff; --ok: #1f7a3d; --ok-bg: #e6f4ea; --bad: #b42318; --bad-bg: #fdecea;
-    --code-bg: #f0f2f5; --private: #8a5a00; --private-bg: #fff6e0;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #111418; --card: #1a1e24; --text: #e6e9ee; --muted: #9aa3ae; --line: #2c323a;
-      --accent: #6d86f0; --accent-text: #0b0d10; --ok: #6fcf8f; --ok-bg: #16291d; --bad: #f28b82; --bad-bg: #2d1715;
-      --code-bg: #22272e; --private: #f0c060; --private-bg: #2a2312;
-    }
+    color-scheme: dark;
+    --bg: #000000; --panel: #0b0b0b; --raised: #141414; --field: #0f0f0f;
+    --line: #222222; --line-strong: #3a3a3a;
+    --text: #f5f5f5; --muted: #8f8f8f; --faint: #5c5c5c;
+    --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 0; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
-  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 12px; }
-  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text);
-         display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; }
-  .role { color: var(--muted); font-size: 13px; margin-left: auto; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
-  label { display: block; font-size: 13px; color: var(--muted); }
-  input, select { width: 100%; margin-top: 3px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
-                  background: var(--bg); color: var(--text); font: inherit; }
-  .private input, .private select { border-color: var(--private); background: var(--private-bg); }
-  button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent);
-           color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; margin: 0 6px 6px 0; }
-  button.secondary { background: transparent; color: var(--accent); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-  .note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--code-bg); color: var(--muted); }
-  .tag.private { background: var(--private-bg); color: var(--private); }
-  .out { margin-top: 10px; font-size: 14px; }
-  .msg { padding: 8px 10px; border-radius: 6px; margin-top: 8px; overflow-wrap: anywhere; }
-  .msg.ok { background: var(--ok-bg); color: var(--ok); }
-  .msg.bad { background: var(--bad-bg); color: var(--bad); }
-  .msg.info { background: var(--code-bg); color: var(--text); }
-  code, pre { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  pre { background: var(--code-bg); padding: 10px; border-radius: 6px; overflow-x: auto; margin: 8px 0 0; max-height: 220px; }
-  a { color: var(--accent); }
-  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans);
+         -webkit-font-smoothing: antialiased; }
+  main { max-width: 920px; margin: 0 auto; padding: 48px 16px 80px; }
+  a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--text); }
+
+  /* ---------- header ---------- */
+  .eyebrow { font: 500 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; }
+  h1 { font: 400 clamp(36px, 6vw, 58px)/1.02 var(--serif); letter-spacing: -.01em; margin: 0 0 16px; }
+  h1 em { font-style: italic; color: var(--muted); }
+  .lede { color: var(--muted); max-width: 640px; margin: 0 0 32px; font-size: 16px; }
+  .lede b { color: var(--text); font-weight: 500; }
+
+  /* ---------- progress stepper ---------- */
+  .stepper { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+             border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .stepper li { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-right: 1px solid var(--line); min-width: 0; }
+  .stepper li:last-child { border-right: 0; }
+  .stepper .dot { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); flex: none;
+                  display: grid; place-items: center; font: 500 12px var(--mono); color: var(--muted); }
+  .stepper b { display: block; font-weight: 600; font-size: 14px; }
+  .stepper small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stepper li.done { background: var(--text); color: var(--bg); }
+  .stepper li.done .dot { background: var(--bg); color: var(--text); border-color: var(--bg); }
+  .stepper li.done small { color: #555; }
+  .stepper li.fail .dot { border-style: dashed; color: var(--text); }
+
+  /* ---------- panels ---------- */
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 18px; }
+  h2 { font: 400 26px/1.1 var(--serif); margin: 0; }
+  .num { font: 500 12px var(--mono); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 9px; }
+  .role { color: var(--muted); font-size: 13px; }
+  .badge { margin-left: auto; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+           padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); }
+  .badge.done { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .badge.fail { color: var(--text); border-style: dashed; border-color: var(--text); }
+  .badge.busy { color: var(--text); }
+
+  /* network */
+  .net { display: grid; grid-template-columns: 1fr auto; gap: 18px 24px; align-items: center; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; font-size: 13.5px; }
   .kv div:nth-child(odd) { color: var(--muted); }
   .kv div { overflow-wrap: anywhere; }
+  .kv a, .kv code { font-family: var(--mono); font-size: 12.5px; }
+  .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--text); margin-right: 8px;
+          vertical-align: 1px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .wallet { text-align: right; }
+  #walletInfo { display: block; margin-top: 8px; font-size: 13px; color: var(--muted); max-width: 300px; margin-left: auto; }
+
+  /* fields */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  label { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  input, select { width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+                  background: var(--field); color: var(--text); font: 14px var(--sans); transition: border-color .15s; }
+  input:focus, select:focus { outline: none; border-color: var(--text); }
+  #salt, #nonce, #employer { font-family: var(--mono); font-size: 12.5px; }
+  .private input, .private select { border-style: dashed; border-color: var(--line-strong); }
+
+  /* buttons */
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  button { padding: 11px 18px; border-radius: 999px; border: 1px solid var(--text); background: var(--text); color: var(--bg);
+           font: 600 14px var(--sans); cursor: pointer; transition: opacity .15s, background .15s, color .15s; }
+  button:hover:not(:disabled) { opacity: .85; }
+  button.secondary { background: transparent; color: var(--text); border-color: var(--line-strong); }
+  button.secondary:hover:not(:disabled) { border-color: var(--text); opacity: 1; }
+  button:disabled { opacity: .3; cursor: not-allowed; }
+  button.busy { opacity: .6; cursor: progress; }
+  button.busy::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; vertical-align: -1px;
+                        border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+
+  /* output log */
+  .out { margin-top: 16px; display: grid; gap: 8px; }
+  .out:empty { display: none; }
+  .msg { position: relative; padding: 11px 14px 11px 40px; border-radius: 10px; font-size: 13.5px; overflow-wrap: anywhere;
+         border: 1px solid var(--line); background: var(--raised); }
+  .msg::before { position: absolute; left: 14px; top: 10px; font: 600 14px var(--mono); }
+  .msg.ok { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .msg.ok a { color: var(--bg); text-decoration-color: #777; }
+  .msg.ok::before { content: "✓"; }
+  .msg.bad { border: 1px dashed var(--text); background: transparent; }
+  .msg.bad::before { content: "✕"; }
+  .msg.info::before { content: "·"; color: var(--muted); font-size: 20px; top: 4px; }
+  .msg.wait::before { content: ""; width: 11px; height: 11px; top: 14px; border: 2px solid var(--muted);
+                      border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  .msg code { font: 12px var(--mono); }
+  code, pre { font-family: var(--mono); }
+  code { font-size: 12.5px; }
+
+  /* privacy split */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .split > div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .split h3 { margin: 0 0 10px; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .split dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; font-size: 13px; }
+  .split dt { color: var(--muted); }
+  .split dd { margin: 0; font: 12px var(--mono); overflow-wrap: anywhere; }
+  .split .hidden dd { filter: blur(4px); user-select: none; }
+  .split .hidden { border-style: dashed; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  summary:hover { color: var(--text); }
+  pre { background: var(--field); border: 1px solid var(--line); padding: 12px; border-radius: 10px; overflow-x: auto;
+        margin: 8px 0 0; max-height: 240px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+  footer { margin-top: 36px; color: var(--faint); font: 12px var(--mono); letter-spacing: .04em; }
+
+  @media (max-width: 640px) {
+    main { padding-top: 32px; }
+    .card { padding: 18px; }
+    .net { grid-template-columns: 1fr; }
+    .wallet { text-align: left; }
+    #walletInfo { margin-left: 0; }
+    .stepper { grid-template-columns: 1fr; }
+    .stepper li { border-right: 0; border-bottom: 1px solid var(--line); }
+    .stepper li:last-child { border-bottom: 0; }
+    .split { grid-template-columns: 1fr; }
+    .badge { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>Privacy-preserving academic credential verification</h1>
-  <p class="sub">CSD436 Group 10 · Groth16 zk-SNARK · Sepolia testnet. The chain stores only a Poseidon commitment; the employer learns only "GPA ≥ threshold".</p>
+  <p class="eyebrow">CSD436 · Group 10 · Sepolia testnet</p>
+  <h1>Prove the grade,<br><em>not the transcript.</em></h1>
+  <p class="lede">A university commits a <b>Poseidon hash</b> of the credential on-chain. The student proves
+    <b>GPA ≥ threshold</b> with a Groth16 zk-SNARK; the employer verifies it in the contract and learns nothing else.</p>
+
+  <ol class="stepper" aria-label="Progress">
+    <li id="st1"><span class="dot">1</span><span><b>University</b><small>commits the credential</small></span></li>
+    <li id="st2"><span class="dot">2</span><span><b>Student</b><small>proves in the browser</small></span></li>
+    <li id="st3"><span class="dot">3</span><span><b>Employer</b><small>verifies on-chain</small></span></li>
+  </ol>
 
   <section class="card">
-    <div class="head"><h2>Network &amp; wallet</h2></div>
-    <div class="kv" id="netInfo"><div>Registry</div><div>loading deployments/sepolia.json…</div></div>
-    <div class="row" style="margin-top:12px">
-      <button id="btnConnect">Connect MetaMask</button>
-      <span id="walletInfo" class="note">Not connected. Without a wallet the page can still compute, prove and simulate (eth_call).</span>
+    <div class="net">
+      <div class="kv" id="netInfo"><div>Registry</div><div>loading deployments/sepolia.json…</div></div>
+      <div class="wallet">
+        <button id="btnConnect">Connect MetaMask</button>
+        <span id="walletInfo">Not connected. You can still compute, prove and simulate.</span>
+      </div>
     </div>
   </section>
 
   <section class="card">
-    <div class="head"><span class="num">1</span><h2>University commits the credential</h2><span class="role">caller must be an authorised issuer</span></div>
+    <div class="head"><span class="num">01</span><h2>University commits the credential</h2><span class="badge" id="b1">Waiting</span></div>
     <div class="grid private">
       <label>Student ID <input id="studentId" type="number" value="10001" min="1"></label>
       <label>Degree <select id="degree"><option value="1">B.Tech</option><option value="2">M.Tech</option><option value="3">PhD</option></select></label>
       <label>GPA (0–10) <input id="gpa" type="number" value="8.42" step="0.01" min="0" max="10"></label>
-      <label>Salt (secret) <input id="salt"></label>
+      <label>Salt <input id="salt"></label>
     </div>
-    <p class="note"><span class="tag private">private</span> fields stay in this browser (handed to the student). Only the commitment goes on-chain.</p>
-    <div class="row" style="margin-top:10px">
+    <div class="row">
       <button class="secondary" id="btnSalt">New random salt</button>
       <button id="btnCommit">Commit on-chain</button>
     </div>
+    <p class="note">Dashed fields are private: they stay in this browser and are handed to the student. Only the commitment goes on-chain, and only an authorised issuer can send it.</p>
     <div class="out" id="out1"></div>
   </section>
 
   <section class="card">
-    <div class="head"><span class="num">2</span><h2>Student generates the proof</h2><span class="role">runs locally, nothing is sent</span></div>
+    <div class="head"><span class="num">02</span><h2>Student generates the proof</h2><span class="badge" id="b2">Waiting</span></div>
     <div class="grid">
       <label>Employer's threshold (GPA ≥) <input id="threshold" type="number" value="8.00" step="0.01" min="0" max="10"></label>
-      <label>Employer address (proof bound to it) <input id="employer" placeholder="0x… (defaults to connected account)"></label>
+      <label>Employer address <input id="employer" placeholder="0x… (defaults to connected account)"></label>
       <label>Valid for (minutes) <input id="validMin" type="number" value="60" min="1"></label>
       <label>Request nonce <input id="nonce"></label>
     </div>
-    <p class="note">The employer issues the threshold, nonce and its own address; the proof is only valid for that request, that caller and until the expiry.</p>
-    <div class="row" style="margin-top:10px">
+    <div class="row">
       <button class="secondary" id="btnNonce">New nonce</button>
       <button id="btnProve">Generate proof</button>
     </div>
+    <p class="note">The employer sets the threshold, nonce and its own address. The proof is valid only for that request, that caller, and until it expires. It is computed locally; nothing is sent.</p>
     <div class="out" id="out2"></div>
   </section>
 
   <section class="card">
-    <div class="head"><span class="num">3</span><h2>Employer verifies on-chain</h2><span class="role">CredentialRegistry.verifyProof</span></div>
+    <div class="head"><span class="num">03</span><h2>Employer verifies on-chain</h2><span class="badge" id="b3">Waiting</span></div>
     <div class="row">
       <button id="btnVerify" disabled>Verify on-chain</button>
-      <button class="secondary" id="btnSimulate" disabled>Simulate only (eth_call)</button>
+      <button class="secondary" id="btnSimulate" disabled>Simulate only</button>
       <button class="secondary" id="btnReplay" disabled>Replay proof</button>
     </div>
-    <p class="note">"Replay proof" submits the exact same proof again (simulated with eth_call, so no gas is spent). The contract must reject it because the nonce is already used.</p>
+    <p class="note">"Simulate only" runs verifyProof as an eth_call, with no wallet and no gas. "Replay proof" sends the same proof again (simulated); the contract must reject it because the nonce is already used.</p>
     <div class="out" id="out3"></div>
   </section>
+
+  <footer>CredentialRegistry.verifyProof · Groth16 on BN254 · Poseidon commitment</footer>
 </main>
 
 <script src="vendor/ethers-6.13.4.umd.min.js"></script>
@@ -141,7 +241,15 @@ const txLink = (h) => `<a href="${ETHERSCAN}/tx/${h}" target="_blank" rel="noope
 const addrLink = (a) => `<a href="${ETHERSCAN}/address/${a}" target="_blank" rel="noopener">${short(a)}</a>`;
 function show(id, kind, html, append = false) {
   const div = `<div class="msg ${kind}">${html}</div>`;
+  if (append) $(id).querySelectorAll(".msg.wait").forEach((m) => m.classList.replace("wait", "info"));   // stop old spinners
   $(id).innerHTML = append ? $(id).innerHTML + div : div;
+}
+
+// progress: badge on the step card + the stepper at the top
+const STEP_TEXT = { idle: "Waiting", busy: "Working", done: "Done", fail: "Failed" };
+function setStep(n, st) {
+  const b = $("b" + n); b.className = "badge" + (st === "idle" ? "" : " " + st); b.textContent = STEP_TEXT[st];
+  const li = $("st" + n); li.classList.remove("done", "fail"); if (st === "done" || st === "fail") li.classList.add(st);
 }
 
 const state = { deployment: null, read: null, regRead: null, signer: null, account: null, vkey: null,
@@ -200,14 +308,14 @@ async function init() {
   state.lastBlock = await retry(() => state.read.getBlockNumber());
   const admin = await retry(() => state.regRead.admin());
   $("netInfo").innerHTML = `
-    <div>Network</div><div>Sepolia (chain 11155111), block ${state.lastBlock}</div>
+    <div>Network</div><div><span class="live"></span>Sepolia · chain 11155111 · block <span id="blockNo">${state.lastBlock}</span></div>
     <div>CredentialRegistry</div><div>${addrLink(reg)}</div>
     <div>Groth16Verifier</div><div>${addrLink(state.deployment.contracts.Groth16Verifier.address)}</div>
     <div>Admin</div><div>${addrLink(admin)}</div>`;
 }
 
 async function connectWallet() {
-  if (!window.ethereum) { show("out1", "bad", "MetaMask not found in this browser. You can still use \"Simulate only\"."); return; }
+  if (!window.ethereum) { $("walletInfo").innerHTML = "✕ MetaMask not found in this browser. You can still prove and use \"Simulate only\"."; return; }
   try {
     await window.ethereum.request({ method: "eth_requestAccounts" });
     try {
@@ -217,17 +325,18 @@ async function connectWallet() {
     state.signer = await bp.getSigner();
     state.account = await state.signer.getAddress();
     await refreshWallet();
-  } catch (e) { $("walletInfo").innerHTML = `<span style="color:var(--bad)">${esc(reasonOf(e))}</span>`; }
+  } catch (e) { $("walletInfo").innerHTML = `✕ ${esc(reasonOf(e))}`; }
 }
 
 async function refreshWallet() {
   if (!state.account) return;
   const [bal, issuer] = await Promise.all([retry(() => state.read.getBalance(state.account)),
                                            retry(() => state.regRead.isIssuer(state.account))]);
-  $("walletInfo").innerHTML = `Connected ${addrLink(state.account)} · ${Number(ethers.formatEther(bal)).toFixed(4)} ETH · ` +
-    (issuer ? `<span class="tag">authorised issuer</span>` : `<span class="tag">not an issuer</span>`);
+  $("walletInfo").innerHTML = `${addrLink(state.account)} · ${Number(ethers.formatEther(bal)).toFixed(4)} ETH<br>` +
+    (issuer ? "✓ authorised issuer" : "not an issuer");
+  $("btnConnect").textContent = "Wallet connected"; $("btnConnect").classList.add("secondary");
   if (!$("employer").value) $("employer").value = state.account;
-  $("btnVerify").disabled = !state.proof;
+  $("btnVerify").disabled = !state.proof || state.proof.used;
 }
 
 if (window.ethereum) {
@@ -242,44 +351,51 @@ async function sendChecked(method, args, outId) {
   await refreshBlock();
   await retry(() => pre[method].staticCall(...args, { blockTag: state.lastBlock }));
   const reg = new ethers.Contract(state.regRead.target, ABI, state.signer);
-  show(outId, "info", "Confirm the transaction in MetaMask…", true);
+  show(outId, "wait", "Confirm the transaction in MetaMask…", true);
   const t0 = performance.now();
   const tx = await reg[method](...args);
-  show(outId, "info", `Submitted ${txLink(tx.hash)} - waiting for a block…`, true);
+  show(outId, "wait", `Submitted ${txLink(tx.hash)}, waiting for a block…`, true);
   const r = await tx.wait(1);
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   while ((await retry(() => state.read.getBlockNumber())) < r.blockNumber) await new Promise((x) => setTimeout(x, 1000));
   state.lastBlock = Math.max(state.lastBlock, r.blockNumber);
+  if ($("blockNo")) $("blockNo").textContent = state.lastBlock;
   return { r, secs };
 }
 
 // ---------------------------------------------------------------- step 1: commit
 async function commit() {
   $("out1").innerHTML = "";
+  setStep(1, "busy");
   try {
     const c = readCredential();
     state.cred = c;
-    show("out1", "info", `commitment = Poseidon(studentId, degree, GPA×100 = ${c.gpa}, salt)<br><code>${c.commitment}</code>`);
+    show("out1", "info", `Commitment = Poseidon(studentId, degree, GPA×100 = ${c.gpa}, salt)<br><code>${c.commitment}</code>`);
     const st = await commitmentStatus(c.commitment);
     if (st.exists) {
-      show("out1", st.revoked ? "bad" : "ok", `Already on-chain, committed by ${addrLink(st.issuer)}${st.revoked ? " - <b>revoked</b>" : ""}. The student can use it.`, true);
+      show("out1", st.revoked ? "bad" : "ok", st.revoked ? `Already on-chain, committed by ${addrLink(st.issuer)}, but <b>revoked</b>.`
+        : `Already on-chain, committed by ${addrLink(st.issuer)}. The student can use it.`, true);
+      setStep(1, st.revoked ? "fail" : "done");
       return;
     }
-    if (!state.signer) { show("out1", "bad", "Connect MetaMask (an authorised issuer account) to commit.", true); return; }
+    if (!state.signer) { show("out1", "bad", "Connect MetaMask (an authorised issuer account) to commit.", true); setStep(1, "fail"); return; }
     if (!(await retry(() => state.regRead.isIssuer(state.account)))) {
       show("out1", "bad", `${short(state.account)} is not an authorised issuer. The admin adds issuers: <code>node scripts/add_issuer.js ${state.account}</code>`, true);
+      setStep(1, "fail");
       return;
     }
     const { r, secs } = await sendChecked("commitCredential", [c.commitment], "out1");
-    show("out1", "ok", `Committed in block ${r.blockNumber} · gas ${r.gasUsed} · confirmed in ${secs} s · ${txLink(r.hash)}`, true);
+    show("out1", "ok", `<b>Committed</b> in block ${r.blockNumber} · gas ${r.gasUsed} · ${secs} s · ${txLink(r.hash)}`, true);
+    setStep(1, "done");
     refreshWallet();
-  } catch (e) { show("out1", "bad", "Rejected: " + esc(reasonOf(e)), true); }
+  } catch (e) { show("out1", "bad", "Rejected: " + esc(reasonOf(e)), true); setStep(1, "fail"); }
 }
 
 // ---------------------------------------------------------------- step 2: prove
 async function prove() {
   $("out2").innerHTML = "";
   state.proof = null; $("btnVerify").disabled = $("btnSimulate").disabled = $("btnReplay").disabled = true;
+  setStep(2, "busy"); setStep(3, "idle");
   try {
     const c = readCredential();
     state.cred = c;
@@ -293,7 +409,7 @@ async function prove() {
     const input = { commitment: c.commitment.toString(), threshold: threshold.toString(), nonce: nonce.toString(),
       verifierAddr: BigInt(employer).toString(), expiry: expiry.toString(),
       studentId: c.studentId.toString(), degree: c.degree.toString(), gpa: c.gpa.toString(), salt: c.salt.toString() };
-    show("out2", "info", "Computing witness and Groth16 proof in the browser…");
+    show("out2", "wait", "Computing the witness and the Groth16 proof in this browser…");
     const t0 = performance.now();
     let res;
     try { res = await snarkjs.groth16.fullProve(input, WASM, ZKEY); }
@@ -308,15 +424,26 @@ async function prove() {
     state.proof = { threshold, nonce, expiry, employer, ms, valid, publicSignals: res.publicSignals, proof: p,
       a: [p.pi_a[0], p.pi_a[1]], b: [[p.pi_b[0][1], p.pi_b[0][0]], [p.pi_b[1][1], p.pi_b[1][0]]], c: [p.pi_c[0], p.pi_c[1]],
       commitment: c.commitment };
-    show("out2", valid ? "ok" : "bad", `Proof generated in ${ms.toFixed(0)} ms · off-chain check: ${valid ? "valid" : "INVALID"} · 256 bytes`);
-    $("out2").innerHTML += `<p class="note">What the employer receives (no student ID, degree, GPA or salt):</p><pre>${esc(JSON.stringify({
+    show("out2", valid ? "ok" : "bad", `<b>Proof generated</b> in ${ms.toFixed(0)} ms · off-chain check ${valid ? "valid" : "INVALID"} · 256 bytes`);
+    const degreeName = $("degree").selectedOptions[0].textContent;
+    const ps = res.publicSignals;
+    $("out2").insertAdjacentHTML("beforeend", `<div class="split">
+      <div class="hidden"><h3>Stays with the student</h3><dl>
+        <dt>Student ID</dt><dd>${esc(c.studentId)}</dd><dt>Degree</dt><dd>${esc(degreeName)}</dd>
+        <dt>GPA</dt><dd>${(Number(c.gpa) / 100).toFixed(2)}</dd><dt>Salt</dt><dd>${esc(short(c.salt))}</dd></dl></div>
+      <div><h3>Sent to the employer</h3><dl>
+        <dt>Commitment</dt><dd>${esc(short(ps[0]))}</dd><dt>Threshold</dt><dd>GPA ≥ ${(Number(ps[1]) / 100).toFixed(2)}</dd>
+        <dt>Nonce</dt><dd>${esc(short(ps[2]))}</dd><dt>Verifier</dt><dd>${esc(short(ethers.toBeHex(BigInt(ps[3]), 20)))}</dd>
+        <dt>Expires</dt><dd>${new Date(Number(ps[4]) * 1000).toLocaleTimeString()}</dd></dl></div></div>
+      <details><summary>Raw proof and public inputs</summary><pre>${esc(JSON.stringify({
       a: state.proof.a, b: state.proof.b, c: state.proof.c,
-      public: { commitment: res.publicSignals[0], threshold: res.publicSignals[1], nonce: res.publicSignals[2],
-                verifierAddr: ethers.toBeHex(BigInt(res.publicSignals[3]), 20), expiry: res.publicSignals[4] } }, null, 2))}</pre>`;
+      public: { commitment: ps[0], threshold: ps[1], nonce: ps[2],
+                verifierAddr: ethers.toBeHex(BigInt(ps[3]), 20), expiry: ps[4] } }, null, 2))}</pre></details>`);
+    setStep(2, valid ? "done" : "fail");
     $("btnSimulate").disabled = $("btnReplay").disabled = false;
     $("btnVerify").disabled = !state.signer;
     $("out3").innerHTML = "";
-  } catch (e) { show("out2", "bad", esc(reasonOf(e))); }
+  } catch (e) { show("out2", "bad", esc(reasonOf(e))); setStep(2, "fail"); }
 }
 
 const verifyArgs = (p) => [p.a, p.b, p.c, p.commitment, p.threshold, p.nonce, p.expiry];
@@ -329,48 +456,51 @@ async function simulate(label, from) {
   try {
     await refreshBlock();
     await retry(() => reg.verifyProof.staticCall(...verifyArgs(p), { blockTag: state.lastBlock }));
-    show("out3", "ok", `${label}: <b>accepted</b> (eth_call as ${short(caller)}, block ${state.lastBlock}) - GPA ≥ ${(Number(p.threshold) / 100).toFixed(2)} proven.`, true);
+    show("out3", "ok", `<b>${label}: accepted.</b> GPA ≥ ${(Number(p.threshold) / 100).toFixed(2)} proven (eth_call as ${short(caller)}, block ${state.lastBlock}).`, true);
     return true;
   } catch (e) {
     if (!isRevert(e)) throw e;
-    show("out3", "bad", `${label}: <b>rejected</b> by the contract - "${esc(reasonOf(e))}" (eth_call as ${short(caller)})`, true);
+    show("out3", "bad", `<b>${label}: rejected</b> by the contract: "${esc(reasonOf(e))}" (eth_call as ${short(caller)})`, true);
     return false;
   }
 }
 
 async function verify() {
   const p = state.proof;
+  setStep(3, "busy");
   try {
     if (state.account.toLowerCase() !== p.employer.toLowerCase())
-      show("out3", "info", `Note: connected account ${short(state.account)} is not the employer the proof is bound to (${short(p.employer)}) - expect "invalid proof" (front-running protection).`, true);
+      show("out3", "info", `Connected account ${short(state.account)} is not the employer this proof is bound to (${short(p.employer)}). Expect "invalid proof" (front-running protection).`, true);
     const { r, secs } = await sendChecked("verifyProof", verifyArgs(p), "out3");
     const ev = r.logs.map((l) => { try { return state.regRead.interface.parseLog(l); } catch { return null; } }).find((x) => x?.name === "ProofVerified");
-    show("out3", "ok", `<b>Verified on-chain</b>: ProofVerified(commitment, threshold ${ev?.args.threshold}, verifier ${short(ev?.args.verifier)}) · block ${r.blockNumber} · gas ${r.gasUsed} · confirmed in ${secs} s · ${txLink(r.hash)}`, true);
+    show("out3", "ok", `<b>Verified on-chain.</b> ProofVerified(threshold ${ev?.args.threshold}, verifier ${short(ev?.args.verifier)}) · block ${r.blockNumber} · gas ${r.gasUsed} · ${secs} s · ${txLink(r.hash)}`, true);
+    state.proof.used = true;
+    setStep(3, "done");
     $("btnReplay").disabled = false;
     refreshWallet();
-  } catch (e) { show("out3", "bad", "Rejected: " + esc(reasonOf(e)), true); }
+  } catch (e) { show("out3", "bad", "Rejected: " + esc(reasonOf(e)), true); setStep(3, "fail"); }
 }
 
 async function replay() {
   await refreshBlock();
   const used = await retry(() => state.regRead.usedNonces(state.proof.nonce, { blockTag: state.lastBlock }));
-  show("out3", "info", `Replaying the same proof · nonce already used on-chain: ${used}`, true);
+  show("out3", "info", `Replaying the same proof. Nonce already used on-chain: ${used ? "yes" : "no"}.`, true);
   await simulate("Replay");
 }
 
 // disable a button while its action runs; `after` decides whether it is enabled again
-function guard(fn, after = () => true) { return async (ev) => { const b = ev.currentTarget; b.disabled = true;
-  try { await fn(); } catch (e) { console.error(e); alert(reasonOf(e)); } finally { b.disabled = !after(); } }; }
+function guard(fn, after = () => true) { return async (ev) => { const b = ev.currentTarget; b.disabled = true; b.classList.add("busy");
+  try { await fn(); } catch (e) { console.error(e); alert(reasonOf(e)); } finally { b.classList.remove("busy"); b.disabled = !after(); } }; }
 
 $("btnConnect").onclick = guard(connectWallet);
-$("btnSalt").onclick = () => { $("salt").value = rand248().toString(); $("out1").innerHTML = ""; };
+$("btnSalt").onclick = () => { $("salt").value = rand248().toString(); $("out1").innerHTML = ""; setStep(1, "idle"); };
 $("btnNonce").onclick = () => { $("nonce").value = rand248().toString(); };
 $("btnCommit").onclick = guard(commit);
 $("btnProve").onclick = guard(prove);
 $("btnVerify").onclick = guard(verify, () => false);            // a proof can be verified only once
 $("btnSimulate").onclick = guard(() => simulate("Simulated verification"));
 $("btnReplay").onclick = guard(replay);
-init().catch((e) => { $("netInfo").innerHTML = `<div>Error</div><div style="color:var(--bad)">${esc(reasonOf(e))} - is the page served by <code>npm run demo</code>?</div>`; });
+init().catch((e) => { $("netInfo").innerHTML = `<div>Error</div><div>✕ ${esc(reasonOf(e))}. Is the page served by <code>npm run demo</code>?</div>`; });
 </script>
 </body>
 </html>
