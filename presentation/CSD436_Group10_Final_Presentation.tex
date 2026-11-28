@@ -22,12 +22,25 @@
 % ---------------------------------------------------------------- 1
 % Speaker: Aradhya
 \begin{frame}
+  \note{%
+    \textbf{[ARADHYA -- 0:35 $|$ total 0:35]}\par
+    Good morning, everyone. We are Group 10: I am Aradhya, and with me are Hans and Pal.\par
+    Our project is a privacy-preserving way to check academic credentials, using a blockchain and zero-knowledge proofs.\par
+    In one line: a student can prove ``my GPA is at least 8'' to an employer, without showing the transcript, and the employer checks that proof on the blockchain.\par
+    \textbf{If asked:} If asked ``Which blockchain?'': Ethereum, on the Sepolia test network. If asked ``Is it working or just a design?'': It works. Both contracts are deployed on Sepolia, and we will show it live.}
   \titlepage
 \end{frame}
 
 % ---------------------------------------------------------------- 2
 % Speaker: Aradhya
 \begin{frame}{1. Problem and Objective}
+  \note{%
+    \textbf{[ARADHYA -- 0:55 $|$ total 1:30]}\par
+    Let me start with the problem. Today, a degree or a GPA is checked through the university's registrar database or a PDF transcript.\par
+    Databases can be hacked, PDFs are easy to edit, and checking can take days.\par
+    There is also a privacy problem. To prove one fact, like ``CGPA is at least 8'', the student hands over the whole transcript. And once it is shared, it cannot be taken back or revoked.\par
+    So our objective has two parts. First, only authorised universities can issue credentials, and a student can prove ``GPA $\geq$ threshold'' without revealing anything else. Second, the employer checks this on-chain, and nobody can forge, replay or steal a proof.\par
+    \textbf{If asked:} If asked ``Replay means?'': Sending the same proof again to get it accepted twice. If asked ``Why not just call the university?'': That is slow, needs the university to be online, and still shares the full record.}
   \textbf{Problem}
   \begin{itemize}
     \item Credentials are checked through central registrar databases and PDF transcripts:
@@ -46,6 +59,14 @@
 % ---------------------------------------------------------------- 3
 % Speaker: Aradhya
 \begin{frame}{2. Motivation: Why Blockchain + Zero-Knowledge}
+  \note{%
+    \textbf{[ARADHYA -- 0:55 $|$ total 2:25]}\par
+    Why these two technologies together?\par
+    A blockchain gives us a shared record that nobody owns. Nobody can change it silently, and every verifier sees the same list of universities and revocations. The rules are enforced by a smart contract, which is a program that runs on the blockchain: only accredited universities can issue, and only the issuing university can revoke.\par
+    But a public blockchain is not a place for grades. That is where zero-knowledge proofs come in. A zero-knowledge proof convinces someone a statement is true without showing the data behind it. Only a salted hash goes on-chain, and the employer learns just one bit: true or false.\par
+    So trust moves from ``trust this PDF'' to ``trust the cryptography and the network''.\par
+    \textbf{Handover:} Pal will now show the research that shaped our design.\par
+    \textbf{If asked:} If asked ``What is a salted hash?'': A fingerprint of the data mixed with a long random secret, so nobody can guess the data from it. If asked ``Isn't the blockchain public?'': Yes, which is why only the hash goes on it, never the grades.}
   \small
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
@@ -75,6 +96,16 @@
 % ---------------------------------------------------------------- 4
 % Speaker: Pal
 \begin{frame}{3. Literature: Key Insights}
+  \note{%
+    \textbf{[PAL -- 1:05 $|$ total 3:30]}\par
+    Thank you, Aradhya. Five papers shaped our design.\par
+    ZKlaims, from SECRYPT 2019, gave us the core idea: prove statements about issued credentials with zk-SNARKs, which are short zero-knowledge proofs.\par
+    A-PoA, from ICBC 2021, showed that a verifier must know the issuer was authorised. That is why our admin adds universities.\par
+    zk-promises, from USENIX Security 2025, taught us to store only commitments, which are locked-in hashes, and to use one-time values to stop replay.\par
+    Portal, from the ZKDAPPS Workshop at ICBC 2024, showed that proofs checked on-chain can be replayed, so each proof must be bound to a nonce, the caller and a time window. We do exactly that.\par
+    And Anjana et al., from PDP 2019, is the basis of our concurrency study, which I will come back to later.\par
+    \textbf{Handover:} Now Hans will show how we built the system.\par
+    \textbf{If asked:} If asked ``What is a nonce?'': A random number used once; our contract remembers used ones. If asked ``What gap do you fill?'': We combine threshold proofs, issuer checks, revocation and replay protection in one deployed contract, and we measure parallel execution. If asked ``Portal's cost?'': About \$0.14 extra per verification in their paper.}
   \small
   \renewcommand{\arraystretch}{1.35}
   \begin{tabular}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth}}
@@ -93,6 +124,13 @@
 % ---------------------------------------------------------------- 5
 % Speaker: Hans
 \begin{frame}{4. Architecture and Methodology}
+  \note{%
+    \textbf{[HANS -- 1:05 $|$ total 4:35]}\par
+    Thanks, Pal. Here is the architecture. There are four roles.\par
+    One: the admin, our accreditation authority, authorises a university. Two: the university computes C, a Poseidon hash of the student ID, degree, GPA and a secret salt, and stores only C on the registry contract. Poseidon is a hash designed for zero-knowledge circuits.\par
+    Three: the student gets the real data privately. Four: when an employer wants to check, it sends a threshold, a nonce and an expiry time. Five: the student makes the proof in the browser. Six: the employer calls verifyProof on the contract.\par
+    On the right you see what is public: the commitment, who issued it, whether it is revoked, and which nonces are used. The ID, degree, GPA and salt stay private.\par
+    \textbf{If asked:} If asked ``Why a salt?'': IDs and GPAs come from small ranges; without a salt anyone could guess and match the hash. If asked ``How many contracts?'': Two: CredentialRegistry for the rules, and Groth16Verifier, generated by snarkjs, for the proof maths.}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -118,6 +156,13 @@
 % ---------------------------------------------------------------- 6
 % Speaker: Hans
 \begin{frame}{5. Implementation}
+  \note{%
+    \textbf{[HANS -- 1:05 $|$ total 5:40]}\par
+    Now how we built it.\par
+    The zero-knowledge circuit is written in Circom and uses Groth16 on the BN254 curve. It has 794 constraints, with 5 public and 4 private inputs. It checks that Poseidon of the hidden data equals the commitment, and that GPA is at least the threshold. The nonce, the employer's address and the expiry are also inputs, so the proof is tied to them.\par
+    The smart contract, in Solidity 0.8.24, has four functions: addIssuer for the admin only, commitCredential for issuers only, verifyProof which checks expiry, revocation, the nonce and the proof, and revokeCredential for the original issuer only.\par
+    We deployed both contracts on Sepolia with a script that keeps its key in a gitignored file. And we built one static web page that runs the whole flow. It makes the proof in the browser in 248 milliseconds.\par
+    \textbf{If asked:} If asked ``Why Groth16?'': Smallest proofs, 256 bytes, and the cheapest on-chain check; the cost is a trusted setup per circuit. If asked ``What is a constraint?'': One maths rule the hidden values must satisfy; ours has 794. If asked ``Trusted setup risk?'': Whoever keeps its secret could forge proofs; ours was single-party, fine for a prototype only.}
   \small
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
@@ -155,6 +200,14 @@
 % ---------------------------------------------------------------- 7
 % Speaker: Hans
 \begin{frame}{6. Results: Local Tests and Sepolia}
+  \note{%
+    \textbf{[HANS -- 1:05 $|$ total 6:45]}\par
+    Here are the results. We ran 19 security test cases, on a local chain and again on Sepolia, and all 19 behaved as expected.\par
+    Honest proofs verify. Replayed, front-run, tampered, wrong-threshold, expired and revoked proofs are all rejected. And a student with GPA 7.50 cannot even make a proof for 8.00.\par
+    A proof takes a median of 95 milliseconds, checks off-chain in 9.8, and is 256 bytes.\par
+    For gas, which is the fee for running code: on the local chain, verifyProof costs 275,145 and a commit 47,998. Sepolia was higher, because it runs a newer protocol upgrade that charges more for new storage, so we use the local figures as the mainnet comparison. Sepolia confirmed our transactions in a median of 13.7 seconds.\par
+    \textbf{Handover:} Pal will now show how these transactions can run in parallel.\par
+    \textbf{If asked:} If asked ``Front-run?'': Someone copies your proof and sends it first; it fails because the employer's address is inside the proof. If asked ``Sepolia numbers?'': addIssuer 127,170, commit 130,018, verify 357,577, revoke 130,129 gas. If asked ``How did you test failures for free?'': With eth\_call, a dry run that costs no gas; the replay was also sent for real and failed using 39,832 gas.}
   \begin{columns}[T]
     \begin{column}{0.42\textwidth}
       \small
@@ -193,6 +246,13 @@
 % ---------------------------------------------------------------- 8
 % Speaker: Pal
 \begin{frame}{6. Results: Concurrent Execution -- Method}
+  \note{%
+    \textbf{[PAL -- 1:00 $|$ total 7:45]}\par
+    Thanks, Hans. Blockchains normally run a block's transactions one after another. We tested running our registry's transactions in parallel, following Anjana et al.\par
+    The miner runs transactions in parallel with optimistic STM, software transactional memory. Optimistic means it assumes no conflicts, checks at commit time, and re-runs a transaction if it did conflict. Two transactions conflict when they touch the same storage and one of them writes.\par
+    The miner publishes a Block Graph, with an edge for each conflicting pair. Validators then replay the block in parallel by following that graph, and must reach the miner's final state.\par
+    We ran this on a Java copy of our contract, with work proportional to real gas, using the median of 15 runs after 3 warm-ups. Every run was valid, and 69 of 69 checks passed.\par
+    \textbf{If asked:} If asked ``Where do conflicts come from in your contract?'': Re-adding a university vs its commits, and revoking a credential vs verifying it. If asked ``Is this on real Ethereum?'': No, it is a simulation; Ethereum runs transactions one by one today.}
   \small
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
@@ -220,6 +280,14 @@
 % ---------------------------------------------------------------- 9
 % Speaker: Pal
 \begin{frame}{6. Results: Concurrent Execution -- Speedup}
+  \note{%
+    \textbf{[PAL -- 1:05 $|$ total 8:50]}\par
+    Here are the speedups. With 8 threads, on 100-transaction blocks with 25 percent conflict, the concurrent miner was 5.42 times faster than serial, and the validator 5.20 times.\par
+    We also compare against the same executor on one thread, which is the safer number, because on this laptop the one-thread run was 5 to 17 percent faster than serial for timing reasons. Against one thread: 4.80 times for the miner and 4.84 for the validator.\par
+    The right graph shows conflicts. At 90 percent conflict the validator drops to 3.17 times, because it must follow a longer chain of dependent transactions. The miner keeps 4.90 times, but has to redo more work.\par
+    Speedup stops growing after 8 threads because the laptop has 8 cores.\par
+    \textbf{Handover:} Now Aradhya will show the system working live.\par
+    \textbf{If asked:} If asked ``Why does the validator drop at high conflict?'': The longest dependency chain grew from 3 to 32 transactions, so threads wait. If asked ``Paper reported 40.8$\times$ for validators?'': Their validator skips STM overhead; in ours the contract work dominates, so both are limited by 8 cores. If asked ``How many aborts?'': 23.73 per block at 90 \% conflict, 0.00 at 10 \%.}
   \centering
   \begin{minipage}[t]{0.42\textwidth}\centering\scriptsize\textbf{B: vary threads} (100 tx, 25\% conflict)\\
     \includegraphics[height=0.42\textheight]{exp_b.png}\end{minipage}\hspace{1.5em}%
@@ -242,6 +310,16 @@
 % ---------------------------------------------------------------- 10
 % Speaker: Aradhya
 \begin{frame}{7. Live Demo}
+  \note{%
+    \textbf{[ARADHYA -- 2:15 $|$ total 11:05]}\par
+    Thanks, Pal. Let me show it live. The page is running at localhost:8081 slash demo, started with npm run demo:wallet-test. It talks to our real contracts on Sepolia.\par
+    Step 1, I click ``Connect MetaMask''. It shows our test account and the tag ``authorised issuer''. This page version uses a test wallet, so no browser extension is needed.\par
+    Step 2, I play the university. I click ``New random salt'', then ``Commit on-chain''. Only the commitment, the hash, is sent. While we wait for the block (a median of 13.7 seconds in our tests): the contract is checking that I am an authorised issuer and that this commitment is new. And there it is: ``Committed'', with the block number and the gas used.\par
+    Step 3, I play the student. I click ``New nonce'' and ``Generate proof''. The proof is made right here in the browser in a fraction of a second, and nothing is sent. Look at the two boxes: on the left, what stays with the student, blurred; on the right, what the employer gets. No ID, no degree, no GPA.\par
+    Step 4, I play the employer and click ``Verify on-chain''. While it confirms: the contract checks the expiry, that the credential exists and is not revoked, that the nonce is unused, and then the proof itself. Done: ``Verified on-chain'', with the ProofVerified event.\par
+    Step 5, the attack. I click ``Replay proof'', which sends the exact same proof again. The contract rejects it: ``nonce used (replay)''.\par
+    Backup, if the network is slow or something fails: I press ``Simulate only'', which checks the proof against the real contract without a wallet or gas. If even that fails, I go back to the screenshot on this slide: it shows the same run, with the commit, the verification and the rejected replay.\par
+    \textbf{If asked:} If asked ``Is this real MetaMask?'': The page's wallet code is the same; this version signs with a test account, so no extension pop-ups. If asked ``What did it cost?'': In our scripted Sepolia run, 130,018 gas to commit and 357,577 to verify, paid in free test ETH. If asked ``What if GPA is too low?'': Change GPA to 7.50 and click Generate proof: the page says no proof can be made.}
   \begin{columns}[c]
     \begin{column}{0.4\textwidth}
       \centering
@@ -264,6 +342,12 @@
 % ---------------------------------------------------------------- 11
 % Speaker: Aradhya
 \begin{frame}{8. Conclusion and Future Work}
+  \note{%
+    \textbf{[ARADHYA -- 0:45 $|$ total 11:50]}\par
+    To conclude. We built a working system on Sepolia: commit, prove and verify. Every attack we tested was rejected, 19 out of 19. A proof takes about a quarter of a second in the browser. And with 8 threads, concurrent execution made the miner 4.80 times and the validator 4.84 times faster, against one thread.\par
+    For future work: a Merkle-membership circuit, so two verifications cannot be linked; dashboards for each role; a multisig admin, so one stolen key cannot add a fake university; and a layer-2 deployment to cut the gas cost.\par
+    Thank you. We are happy to take your questions.\par
+    \textbf{If asked:} If asked ``Biggest limitation?'': Verifications of one credential can be linked today, because the commitment is public. If asked ``What is layer-2?'': A cheaper network that posts summaries back to Ethereum.}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \textbf{What we achieved}
@@ -291,6 +375,10 @@
 % ---------------------------------------------------------------- 12
 % Speaker: Aradhya (closing; no talk needed)
 \begin{frame}{References}
+  \note{%
+    \textbf{[ARADHYA -- 0:10 $|$ total 12:00]}\par
+    This last slide lists our seven references, including Groth16 and Poseidon. All our numbers and transaction links are in the repository.\par
+    \textbf{If asked:} If asked for a source: point to the reference number on this slide.}
   \scriptsize
   \begin{enumerate}
     \item[{[1]}] M. Schanzenbach, T. Kilian, J. Sch\"utte, C. Banse, ``ZKlaims: Privacy-preserving Attribute-based Credentials using Non-interactive Zero-knowledge Techniques,'' SECRYPT 2019.
