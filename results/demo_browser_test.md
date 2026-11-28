@@ -20,3 +20,27 @@ The proof itself was generated in the browser.
 | Phone width (375 px) | no horizontal scroll |
 
 Not tested here: signing through MetaMask ("Connect MetaMask", "Commit on-chain", "Verify on-chain").
+
+## Wallet path test (stand-in wallet) — 2026-11-28
+
+`scripts/wallet_harness.js` serves the same page on http://localhost:8081/demo/ and injects a stand-in
+EIP-1193 provider as `window.ethereum`. The page's own wallet code runs unchanged: `eth_requestAccounts`,
+`wallet_switchEthereumChain`, ethers `BrowserProvider.getSigner()`, `eth_estimateGas`, `eth_sendTransaction`.
+The transactions are signed in Node by the university test wallet `0xe611d1f8…` (an authorised issuer);
+the key never reaches the browser. The same account was used as issuer and as employer, as one MetaMask
+account would be.
+
+| Step (clicked in the page) | Result |
+|---|---|
+| Connect MetaMask | "Connected 0xe611d1f804…7e28bC81 · 0.0030 ETH · authorised issuer" |
+| New random salt → Commit on-chain | gas 130018, block 12230484, 23.7 s on the page — [0x147460ab…](https://sepolia.etherscan.io/tx/0x147460ab4a263738f9d25dba6d5b0c20372fcd5b59f6eff9f1ac4042206137c3) |
+| New nonce → Generate proof | 215 ms, off-chain check valid, 256 bytes |
+| Verify on-chain | ProofVerified, threshold 800, gas 357577, block 12230488, 70.0 s on the page — [0x829d9e64…](https://sepolia.etherscan.io/tx/0x829d9e64b15d7630b8cbe0e72c70953f9b34a93c5bb17692008e973694194521) |
+| Replay proof | rejected: "nonce used (replay)" |
+
+The page's times run from the click to the moment the public RPC returns the receipt, so they include the
+eth_call pre-check and receipt polling. Inclusion itself, from the harness send time to the block timestamp,
+took 16 s (commit) and 30 s (verify).
+
+Still not tested: the MetaMask extension's own UI (unlock, account picker, confirm pop-ups). Those need the
+user's password and clicks in the extension, which this setup cannot do.

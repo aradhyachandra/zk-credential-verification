@@ -11,6 +11,7 @@
     "compile": "node scripts/compile.js",
     "test": "node scripts/compile.js && node scripts/e2e_test.js",
     "demo": "node scripts/serve_demo.js",
+    "demo:wallet-test": "node scripts/wallet_harness.js",
     "add-issuer": "node scripts/add_issuer.js",
     "vendor": "node scripts/vendor_demo.js"
   },

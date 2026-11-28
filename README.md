@@ -86,6 +86,8 @@ On the page:
 5. **Replay proof**. It must be rejected.
 
 Without a wallet, **Simulate only (eth_call)** checks a proof against the contract without sending a transaction.
+To run the wallet steps without MetaMask, start `npm run demo` and `npm run demo:wallet-test`, then open
+http://localhost:8081/demo/. It uses the university test wallet from `.env` (signing stays in Node).
 
 **Concurrency experiments:** runs the correctness tests, experiments A/B/C and the 1-thread baselines,
 and writes the CSVs and graphs to `results/concurrency/`.
@@ -133,7 +135,7 @@ min 9.6 s, max 39.0 s.
 
 ### Demo page
 
-The page was tested in a browser on Sepolia without MetaMask; details in `results/demo_browser_test.md`.
+The page was tested in a browser on Sepolia; details in `results/demo_browser_test.md`.
 
 - **Commitment:** the commitment computed in the browser matches circomlibjs exactly.
 - **Proof:** generated in the browser in 248 ms, and valid off-chain.
@@ -143,7 +145,12 @@ The page was tested in a browser on Sepolia without MetaMask; details in `result
   - "Replay proof" is rejected with `nonce used (replay)`.
   - A copied proof sent from another address is rejected with `invalid proof`.
   - A GPA of 7.50 against an 8.00 threshold produces no proof.
-- **Not yet tested:** the MetaMask signing steps.
+- **Wallet path:** "Connect MetaMask", "Commit on-chain" and "Verify on-chain" were run in the page with a stand-in
+  injected wallet (`scripts/wallet_harness.js`), which signs with a test wallet in Node. Commit: gas 130,018
+  ([0x1474…37c3](https://sepolia.etherscan.io/tx/0x147460ab4a263738f9d25dba6d5b0c20372fcd5b59f6eff9f1ac4042206137c3)).
+  Verify: gas 357,577 ([0x829d…4521](https://sepolia.etherscan.io/tx/0x829d9e64b15d7630b8cbe0e72c70953f9b34a93c5bb17692008e973694194521)).
+  Replaying that proof was rejected with `nonce used (replay)`.
+- **Not tested:** the MetaMask extension's own pop-ups (unlock, account choice, confirm).
 
 ### Concurrency: sequential vs concurrent execution
 
