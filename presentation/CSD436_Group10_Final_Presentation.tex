@@ -84,7 +84,7 @@
     ZKlaims (SECRYPT 2019) [1] & Prove statements about issued credentials with zk-SNARKs & The core idea \\
     A-PoA (ICBC 2021) [2] & A verifier must know the issuer was authorised & Admin adds issuers \\
     zk-promises (USENIX Sec 2025) [3] & Store only commitments; one-time values stop replay & Commitments, nonces \\
-    Portal (ICBC 2024) [4] & On-chain proofs can be replayed; bind to nonce, caller, time & Nonce, address, expiry \\
+    Portal (ZKDAPPS @ ICBC 2024) [4] & On-chain proofs can be replayed; bind to nonce, caller, time & Nonce, address, expiry \\
     Anjana et al. (PDP 2019) [5] & Optimistic concurrent miners + Block Graph for validators & Concurrency study \\
     \bottomrule
   \end{tabular}
@@ -102,7 +102,7 @@
       \small
       \begin{enumerate}
         \item Admin authorises a university
-        \item University commits $C$, a Poseidon hash of (ID, degree, GPA, salt)
+        \item University commits $C$, a Poseidon hash [7] of (ID, degree, GPA, salt)
         \item Student gets the data privately
         \item Employer sends threshold, nonce, expiry
         \item Student proves in the browser
@@ -121,7 +121,7 @@
   \small
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
-      \textbf{ZK circuit (Circom 2, Groth16, BN254)}
+      \textbf{ZK circuit (Circom 2, Groth16 [6], BN254)}
       \begin{itemize}
         \item 794 constraints; 5 public, 4 private inputs
         \item Poseidon(4) $=$ commitment, and GPA $\geq$ threshold
@@ -296,7 +296,7 @@
     \item[{[1]}] M. Schanzenbach, T. Kilian, J. Sch\"utte, C. Banse, ``ZKlaims: Privacy-preserving Attribute-based Credentials using Non-interactive Zero-knowledge Techniques,'' SECRYPT 2019.
     \item[{[2]}] J. Lauinger, J. Ernstberger, E. Regnath, M. Hamad, S. Steinhorst, ``A-PoA: Anonymous Proof of Authorization for Decentralized Identity Management,'' IEEE ICBC 2021.
     \item[{[3]}] M. Shih, M. Rosenberg, H. Kailad, I. Miers, ``zk-promises: Anonymous Moderation, Reputation, and Blocking from Anonymous Credentials with Callbacks,'' USENIX Security 2025.
-    \item[{[4]}] J. Lauinger, S. Bezmez, J. Ernstberger, S. Steinhorst, ``Portal: Time-Bound and Replay-Resistant Zero-Knowledge Proofs for Single Sign-On,'' IEEE ICBC 2024.
+    \item[{[4]}] J. Lauinger, S. Bezmez, J. Ernstberger, S. Steinhorst, ``Portal: Time-Bound and Replay-Resistant Zero-Knowledge Proofs for Single Sign-On,'' IEEE ZKDAPPS Workshop at ICBC 2024.
     \item[{[5]}] P. S. Anjana, S. Kumari, S. Peri, S. Rathor, A. Somani, ``An Efficient Framework for Optimistic Concurrent Execution of Smart Contracts,'' Euromicro PDP 2019.
     \item[{[6]}] J. Groth, ``On the Size of Pairing-Based Non-interactive Arguments,'' EUROCRYPT 2016.
     \item[{[7]}] L. Grassi et al., ``Poseidon: A New Hash Function for Zero-Knowledge Proof Systems,'' USENIX Security 2021.
