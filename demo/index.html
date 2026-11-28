@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZK Credential Demo</title>
+<script>try { if (localStorage.getItem("zk-demo-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -16,7 +17,16 @@
     --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
     --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --inv-muted: #5c5c5c;
   }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #ffffff; --panel: #fafafa; --raised: #f1f1f1; --field: #ffffff;
+    --line: #e3e3e3; --line-strong: #c2c2c2;
+    --text: #0a0a0a; --muted: #6b6b6b; --faint: #9a9a9a;
+    --inv-muted: #b5b5b5;
+  }
+  body, .card, input, select, .stepper li, .msg { transition: background-color .25s, color .25s, border-color .25s; }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans);
@@ -26,7 +36,10 @@
   a:hover { text-decoration-color: var(--text); }
 
   /* ---------- header ---------- */
-  .eyebrow { font: 500 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
+  .eyebrow { font: 500 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  button.theme { padding: 7px 14px; font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; flex: none; }
+  button.theme .ico { display: inline-block; width: 1.1em; font-size: 13px; }
   h1 { font: 400 clamp(36px, 6vw, 58px)/1.02 var(--serif); letter-spacing: -.01em; margin: 0 0 16px; }
   h1 em { font-style: italic; color: var(--muted); }
   .lede { color: var(--muted); max-width: 640px; margin: 0 0 32px; font-size: 16px; }
@@ -43,7 +56,7 @@
   .stepper small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stepper li.done { background: var(--text); color: var(--bg); }
   .stepper li.done .dot { background: var(--bg); color: var(--text); border-color: var(--bg); }
-  .stepper li.done small { color: #555; }
+  .stepper li.done small { color: var(--inv-muted); }
   .stepper li.fail .dot { border-style: dashed; color: var(--text); }
 
   /* ---------- panels ---------- */
@@ -101,7 +114,7 @@
          border: 1px solid var(--line); background: var(--raised); }
   .msg::before { position: absolute; left: 14px; top: 10px; font: 600 14px var(--mono); }
   .msg.ok { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .msg.ok a { color: var(--bg); text-decoration-color: #777; }
+  .msg.ok a { color: var(--bg); text-decoration-color: var(--inv-muted); }
   .msg.ok::before { content: "✓"; }
   .msg.bad { border: 1px dashed var(--text); background: transparent; }
   .msg.bad::before { content: "✕"; }
@@ -145,7 +158,10 @@
 </head>
 <body>
 <main>
-  <p class="eyebrow">CSD436 · Group 10 · Sepolia testnet</p>
+  <div class="topbar">
+    <p class="eyebrow">CSD436 · Group 10 · Sepolia testnet</p>
+    <button class="secondary theme" id="btnTheme" aria-label="Switch colour theme"><span class="ico">☀</span> Light</button>
+  </div>
   <h1>Prove the grade,<br><em>not the transcript.</em></h1>
   <p class="lede">A university commits a <b>Poseidon hash</b> of the credential on-chain. The student proves
     <b>GPA ≥ threshold</b> with a Groth16 zk-SNARK; the employer verifies it in the contract and learns nothing else.</p>
@@ -491,6 +507,19 @@ async function replay() {
 // disable a button while its action runs; `after` decides whether it is enabled again
 function guard(fn, after = () => true) { return async (ev) => { const b = ev.currentTarget; b.disabled = true; b.classList.add("busy");
   try { await fn(); } catch (e) { console.error(e); alert(reasonOf(e)); } finally { b.classList.remove("busy"); b.disabled = !after(); } }; }
+
+// light / dark switch (dark is the default; the choice is remembered in this browser)
+function paintThemeButton() {
+  const light = document.documentElement.dataset.theme === "light";
+  $("btnTheme").innerHTML = light ? '<span class="ico">☾</span> Dark' : '<span class="ico">☀</span> Light';
+}
+$("btnTheme").onclick = () => {
+  const light = document.documentElement.dataset.theme !== "light";
+  if (light) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("zk-demo-theme", light ? "light" : "dark"); } catch (e) {}
+  paintThemeButton();
+};
+paintThemeButton();
 
 $("btnConnect").onclick = guard(connectWallet);
 $("btnSalt").onclick = () => { $("salt").value = rand248().toString(); $("out1").innerHTML = ""; setStep(1, "idle"); };
