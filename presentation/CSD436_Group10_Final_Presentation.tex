@@ -97,26 +97,28 @@
 % Speaker: Pal
 \begin{frame}{3. Literature: Key Insights}
   \note{%
-    \textbf{[PAL -- 1:05 $|$ total 3:30]}\par
-    Thank you, Aradhya. Five papers shaped our design.\par
-    ZKlaims, from SECRYPT 2019, gave us the core idea: prove statements about issued credentials with zk-SNARKs, which are short zero-knowledge proofs.\par
-    A-PoA, from ICBC 2021, showed that a verifier must know the issuer was authorised. That is why our admin adds universities.\par
+    \textbf{[PAL -- 1:15 $|$ total 3:40]}\par
+    Thank you, Aradhya. Six recent papers shaped our design. The third column shows each paper's own result and setup.\par
+    zk-creds, from IEEE S\&P 2023, gave us the core idea: general-purpose zk-SNARKs for credentials, with issuance recorded on a public board or blockchain instead of issuers holding signing keys. Their passport-based age proof takes 143 milliseconds to show and 5 to verify.\par
+    A-PoA, from IEEE ICBC 2021, showed that a verifier must know the issuer was authorised. That is why our admin adds universities.\par
     zk-promises, from USENIX Security 2025, taught us to store only commitments, which are locked-in hashes, and to use one-time values to stop replay.\par
     Portal, from the ZKDAPPS Workshop at ICBC 2024, showed that proofs checked on-chain can be replayed, so each proof must be bound to a nonce, the caller and a time window. We do exactly that.\par
-    And Anjana et al., from PDP 2019, is the basis of our concurrency study, which I will come back to later.\par
+    For concurrency, OptSmart, in Distributed and Parallel Databases 2024, is the basis of our study: an optimistic miner plus a Block Graph for validators, with an average 5.21 times for the miner and 8.61 times for the validator on a 56-thread server. And the AFT 2025 paper uses known read-write sets, called conflict specifications, to schedule parallel execution, reaching up to 1.75 times over sequential.\par
     \textbf{Handover:} Now Hans will show how we built the system.\par
-    \textbf{If asked:} If asked ``What is a nonce?'': A random number used once; our contract remembers used ones. If asked ``What gap do you fill?'': We combine threshold proofs, issuer checks, revocation and replay protection in one deployed contract, and we measure parallel execution. If asked ``Portal's cost?'': About \$0.14 extra per verification in their paper.}
-  \small
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth}}
+    \textbf{If asked:} If asked ``What is a nonce?'': A random number used once; our contract remembers used ones. If asked ``What gap do you fill?'': We combine threshold proofs, issuer checks, revocation and replay protection in one deployed contract, and we measure parallel execution. If asked ``Portal's cost?'': A constant extra fee of \$0.14 per verification in their paper. If asked ``Why these papers?'': All are from 2021 onwards and from IEEE S\&P, USENIX Security, IEEE ICBC, ACM AFT or a journal; Groth16 and Poseidon are cited only as tools we used.}
+  \scriptsize
+  \vspace*{-0.6em}
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.26\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.16\textwidth}}
     \toprule
-    \textbf{Paper} & \textbf{Key insight} & \textbf{What we used} \\
+    \textbf{Paper} & \textbf{Key insight} & \textbf{Their result (setup)} & \textbf{What we used} \\
     \midrule
-    ZKlaims (SECRYPT 2019) [1] & Prove statements about issued credentials with zk-SNARKs & The core idea \\
-    A-PoA (ICBC 2021) [2] & A verifier must know the issuer was authorised & Admin adds issuers \\
-    zk-promises (USENIX Sec 2025) [3] & Store only commitments; one-time values stop replay & Commitments, nonces \\
-    Portal (ZKDAPPS @ ICBC 2024) [4] & On-chain proofs can be replayed; bind to nonce, caller, time & Nonce, address, expiry \\
-    Anjana et al. (PDP 2019) [5] & Optimistic concurrent miners + Block Graph for validators & Concurrency study \\
+    zk-creds (IEEE S\&P 2023) [1] & General-purpose zkSNARKs for credentials; issue to a public board or blockchain, not with issuer keys & Age proof from a passport: 143 ms to show, 5 ms to verify (8-core i9, Groth16) & Hidden credential + on-chain issuance \\
+    A-PoA (IEEE ICBC 2021) [2] & A verifier must know the issuer was authorised & Constant-time ZK membership check, 861-byte proof (RSA-2048, Python) & Admin adds issuers \\
+    zk-promises (USENIX Sec 2025) [3] & Store only commitments; one-time values stop replay & Server verifies in 2.8 ms, 268 requests/s (8-core i9) & Commitments, nonces \\
+    Portal (ZKDAPPS @ ICBC 2024) [4] & On-chain proofs can be replayed; bind to nonce, caller, time & Extra fee of USD 0.14 per verification (Ganache, Sepolia) & Nonce, address, expiry \\
+    OptSmart (DAPD 2024) [5] & Optimistic STM miner + Block Graph for validators & Miner avg 5.21$\times$, validator avg 8.61$\times$ over serial (56-thread Xeon) & Our concurrency method \\
+    Conflict specs (ACM AFT 2025) [6] & Use known read-write sets to schedule parallel execution & Up to 1.75$\times$ over sequential, 1.33$\times$ over PEVM (32-core AMD) & Block Graph as conflict spec \\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -125,7 +127,7 @@
 % Speaker: Hans
 \begin{frame}{4. Architecture and Methodology}
   \note{%
-    \textbf{[HANS -- 1:05 $|$ total 4:35]}\par
+    \textbf{[HANS -- 1:05 $|$ total 4:45]}\par
     Thanks, Pal. Here is the architecture. There are four roles.\par
     One: the admin, our accreditation authority, authorises a university. Two: the university computes C, a Poseidon hash of the student ID, degree, GPA and a secret salt, and stores only C on the registry contract. Poseidon is a hash designed for zero-knowledge circuits.\par
     Three: the student gets the real data privately. Four: when an employer wants to check, it sends a threshold, a nonce and an expiry time. Five: the student makes the proof in the browser. Six: the employer calls verifyProof on the contract.\par
@@ -140,7 +142,7 @@
       \small
       \begin{enumerate}
         \item Admin authorises a university
-        \item University commits $C$, a Poseidon hash [7] of (ID, degree, GPA, salt)
+        \item University commits $C$, a Poseidon hash [8] of (ID, degree, GPA, salt)
         \item Student gets the data privately
         \item Employer sends threshold, nonce, expiry
         \item Student proves in the browser
@@ -157,7 +159,7 @@
 % Speaker: Hans
 \begin{frame}{5. Implementation}
   \note{%
-    \textbf{[HANS -- 1:05 $|$ total 5:40]}\par
+    \textbf{[HANS -- 1:05 $|$ total 5:50]}\par
     Now how we built it.\par
     The zero-knowledge circuit is written in Circom and uses Groth16 on the BN254 curve. It has 794 constraints, with 5 public and 4 private inputs. It checks that Poseidon of the hidden data equals the commitment, and that GPA is at least the threshold. The nonce, the employer's address and the expiry are also inputs, so the proof is tied to them.\par
     The smart contract, in Solidity 0.8.24, has four functions: addIssuer for the admin only, commitCredential for issuers only, verifyProof which checks expiry, revocation, the nonce and the proof, and revokeCredential for the original issuer only.\par
@@ -166,7 +168,7 @@
   \small
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
-      \textbf{ZK circuit (Circom 2, Groth16 [6], BN254)}
+      \textbf{ZK circuit (Circom 2, Groth16 [7], BN254)}
       \begin{itemize}
         \item 794 constraints; 5 public, 4 private inputs
         \item Poseidon(4) $=$ commitment, and GPA $\geq$ threshold
@@ -201,7 +203,7 @@
 % Speaker: Hans
 \begin{frame}{6. Results: Local Tests and Sepolia}
   \note{%
-    \textbf{[HANS -- 1:05 $|$ total 6:45]}\par
+    \textbf{[HANS -- 1:05 $|$ total 6:55]}\par
     Here are the results. We ran 19 security test cases, on a local chain and again on Sepolia, and all 19 behaved as expected.\par
     Honest proofs verify. Replayed, front-run, tampered, wrong-threshold, expired and revoked proofs are all rejected. And a student with GPA 7.50 cannot even make a proof for 8.00.\par
     A proof takes a median of 95 milliseconds, checks off-chain in 9.8, and is 256 bytes.\par
@@ -247,8 +249,8 @@
 % Speaker: Pal
 \begin{frame}{6. Results: Concurrent Execution -- Method}
   \note{%
-    \textbf{[PAL -- 1:00 $|$ total 7:45]}\par
-    Thanks, Hans. Blockchains normally run a block's transactions one after another. We tested running our registry's transactions in parallel, following Anjana et al.\par
+    \textbf{[PAL -- 1:00 $|$ total 7:55]}\par
+    Thanks, Hans. Blockchains normally run a block's transactions one after another. We ran many registry transactions of one block in parallel, following OptSmart by Anjana et al., and compared each run with serial execution of the same block.\par
     The miner runs transactions in parallel with optimistic STM, software transactional memory. Optimistic means it assumes no conflicts, checks at commit time, and re-runs a transaction if it did conflict. Two transactions conflict when they touch the same storage and one of them writes.\par
     The miner publishes a Block Graph, with an edge for each conflicting pair. Validators then replay the block in parallel by following that graph, and must reach the miner's final state.\par
     We ran this on a Java copy of our contract, with work proportional to real gas, using the median of 15 runs after 3 warm-ups. Every run was valid, and 69 of 69 checks passed.\par
@@ -256,7 +258,7 @@
   \small
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
-      \textbf{Anjana et al. [5], applied to our registry}
+      \textbf{OptSmart [5] (Anjana et al.), applied to our registry}
       \begin{itemize}
         \item \textbf{Miner:} runs a block's transactions in parallel (optimistic STM); checks each read at commit, aborts and retries on conflict
         \item \textbf{Block Graph:} an edge for each conflicting pair, published with the block
@@ -269,8 +271,9 @@
         \item Java copy of the contract: same checks and messages
         \item Work per call proportional to its gas
         \item Conflicts from real state: addIssuer vs commit, revoke vs verify
+        \item Each block run concurrently and serially, then compared
         \item Vary block size, threads, conflict \%
-        \item Median of 15 runs after 3 warm-ups, 8-core laptop
+        \item Median of 15 runs, 3 warm-ups, 8-core laptop
         \item 15/15 runs valid everywhere; 69/69 checks pass
       \end{itemize}
     \end{column}
@@ -281,13 +284,13 @@
 % Speaker: Pal
 \begin{frame}{6. Results: Concurrent Execution -- Speedup}
   \note{%
-    \textbf{[PAL -- 1:05 $|$ total 8:50]}\par
+    \textbf{[PAL -- 1:05 $|$ total 9:00]}\par
     Here are the speedups. With 8 threads, on 100-transaction blocks with 25 percent conflict, the concurrent miner was 5.42 times faster than serial, and the validator 5.20 times.\par
     We also compare against the same executor on one thread, which is the safer number, because on this laptop the one-thread run was 5 to 17 percent faster than serial for timing reasons. Against one thread: 4.80 times for the miner and 4.84 for the validator.\par
     The right graph shows conflicts. At 90 percent conflict the validator drops to 3.17 times, because it must follow a longer chain of dependent transactions. The miner keeps 4.90 times, but has to redo more work.\par
     Speedup stops growing after 8 threads because the laptop has 8 cores.\par
     \textbf{Handover:} Now Aradhya will show the system working live.\par
-    \textbf{If asked:} If asked ``Why does the validator drop at high conflict?'': The longest dependency chain grew from 3 to 32 transactions, so threads wait. If asked ``Paper reported 40.8$\times$ for validators?'': Their validator skips STM overhead; in ours the contract work dominates, so both are limited by 8 cores. If asked ``How many aborts?'': 23.73 per block at 90 \% conflict, 0.00 at 10 \%.}
+    \textbf{If asked:} If asked ``Why does the validator drop at high conflict?'': The longest dependency chain grew from 3 to 32 transactions, so threads wait. If asked ``OptSmart reports 8.61$\times$ for validators?'': That is an average on a 56-thread Xeon with C++ contracts; in ours the contract work dominates the STM bookkeeping and we have 8 cores, so the validator gains less. If asked ``How many aborts?'': 23.73 per block at 90 \% conflict, 0.00 at 10 \%.}
   \centering
   \begin{minipage}[t]{0.42\textwidth}\centering\scriptsize\textbf{B: vary threads} (100 tx, 25\% conflict)\\
     \includegraphics[height=0.42\textheight]{exp_b.png}\end{minipage}\hspace{1.5em}%
@@ -311,7 +314,7 @@
 % Speaker: Aradhya
 \begin{frame}{7. Live Demo}
   \note{%
-    \textbf{[ARADHYA -- 2:15 $|$ total 11:05]}\par
+    \textbf{[ARADHYA -- 2:15 $|$ total 11:15]}\par
     Thanks, Pal. Let me show it live. The page is running at localhost:8081 slash demo, started with npm run demo:wallet-test. It talks to our real contracts on Sepolia.\par
     Step 1, I click ``Connect MetaMask''. It shows our test account and the tag ``authorised issuer''. This page version uses a test wallet, so no browser extension is needed.\par
     Step 2, I play the university. I click ``New random salt'', then ``Commit on-chain''. Only the commitment, the hash, is sent. While we wait for the block (a median of 13.7 seconds in our tests): the contract is checking that I am an authorised issuer and that this commitment is new. And there it is: ``Committed'', with the block number and the gas used.\par
@@ -343,7 +346,7 @@
 % Speaker: Aradhya
 \begin{frame}{8. Conclusion and Future Work}
   \note{%
-    \textbf{[ARADHYA -- 0:45 $|$ total 11:50]}\par
+    \textbf{[ARADHYA -- 0:45 $|$ total 12:00]}\par
     To conclude. We built a working system on Sepolia: commit, prove and verify. Every attack we tested was rejected, 19 out of 19. A proof takes about a quarter of a second in the browser. And with 8 threads, concurrent execution made the miner 4.80 times and the validator 4.84 times faster, against one thread.\par
     For future work: a Merkle-membership circuit, so two verifications cannot be linked; dashboards for each role; a multisig admin, so one stolen key cannot add a fake university; and a layer-2 deployment to cut the gas cost.\par
     Thank you. We are happy to take your questions.\par
@@ -376,18 +379,23 @@
 % Speaker: Aradhya (closing; no talk needed)
 \begin{frame}{References}
   \note{%
-    \textbf{[ARADHYA -- 0:10 $|$ total 12:00]}\par
-    This last slide lists our seven references, including Groth16 and Poseidon. All our numbers and transaction links are in the repository.\par
+    \textbf{[ARADHYA -- 0:10 $|$ total 12:10]}\par
+    This last slide lists six related papers from 2021 onwards, plus the Groth16 and Poseidon papers for the tools we used. All our numbers and transaction links are in the repository.\par
     \textbf{If asked:} If asked for a source: point to the reference number on this slide.}
   \scriptsize
+  \textbf{Related work (2021 onwards)}
   \begin{enumerate}
-    \item[{[1]}] M. Schanzenbach, T. Kilian, J. Sch\"utte, C. Banse, ``ZKlaims: Privacy-preserving Attribute-based Credentials using Non-interactive Zero-knowledge Techniques,'' SECRYPT 2019.
+    \item[{[1]}] M. Rosenberg, J. White, C. Garman, I. Miers, ``zk-creds: Flexible Anonymous Credentials from zkSNARKs and Existing Identity Infrastructure,'' IEEE S\&P 2023, pp.~1882--1900.
     \item[{[2]}] J. Lauinger, J. Ernstberger, E. Regnath, M. Hamad, S. Steinhorst, ``A-PoA: Anonymous Proof of Authorization for Decentralized Identity Management,'' IEEE ICBC 2021.
     \item[{[3]}] M. Shih, M. Rosenberg, H. Kailad, I. Miers, ``zk-promises: Anonymous Moderation, Reputation, and Blocking from Anonymous Credentials with Callbacks,'' USENIX Security 2025.
     \item[{[4]}] J. Lauinger, S. Bezmez, J. Ernstberger, S. Steinhorst, ``Portal: Time-Bound and Replay-Resistant Zero-Knowledge Proofs for Single Sign-On,'' IEEE ZKDAPPS Workshop at ICBC 2024.
-    \item[{[5]}] P. S. Anjana, S. Kumari, S. Peri, S. Rathor, A. Somani, ``An Efficient Framework for Optimistic Concurrent Execution of Smart Contracts,'' Euromicro PDP 2019.
-    \item[{[6]}] J. Groth, ``On the Size of Pairing-Based Non-interactive Arguments,'' EUROCRYPT 2016.
-    \item[{[7]}] L. Grassi et al., ``Poseidon: A New Hash Function for Zero-Knowledge Proof Systems,'' USENIX Security 2021.
+    \item[{[5]}] P. S. Anjana, S. Kumari, S. Peri, S. Rathor, A. Somani, ``OptSmart: a space efficient Optimistic concurrent execution of Smart contracts,'' Distributed and Parallel Databases, vol.~42, no.~2, pp.~245--297, 2024.
+    \item[{[6]}] P. S. Anjana et al., ``Efficient Parallel Execution of Blockchain Transactions Leveraging Conflict Specifications,'' ACM AFT 2025, LIPIcs vol.~354.
+  \end{enumerate}
+  \textbf{Tools we used}
+  \begin{enumerate}
+    \item[{[7]}] J. Groth, ``On the Size of Pairing-Based Non-interactive Arguments,'' EUROCRYPT 2016.
+    \item[{[8]}] L. Grassi et al., ``Poseidon: A New Hash Function for Zero-Knowledge Proof Systems,'' USENIX Security 2021.
   \end{enumerate}
 \end{frame}
 
