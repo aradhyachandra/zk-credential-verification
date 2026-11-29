@@ -27,7 +27,16 @@
     Good morning, everyone. We are Group 10: I am Aradhya, and with me are Hans and Pal.\par
     Our project is a privacy-preserving way to check academic credentials, using a blockchain and zero-knowledge proofs.\par
     In one line: a student can prove ``my GPA is at least 8'' to an employer, without showing the transcript, and the employer checks that proof on the blockchain.\par
-    \textbf{If asked:} If asked ``Which blockchain?'': Ethereum, on the Sepolia test network. If asked ``Is it working or just a design?'': It works. Both contracts are deployed on Sepolia, and we will show it live.}
+    \textbf{If asked:} If asked ``Which blockchain?'': Ethereum, on the Sepolia test network. If asked ``Is it working or just a design?'': It works. Both contracts are deployed on Sepolia, and we will show it live.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [ARADHYA] What is your project in one line? -- A student proves ``my GPA is at least a threshold'' to an employer without showing the transcript. Only a hash of the credential is on Ethereum, and the employer checks the proof in a smart contract.\par
+    * Q2 [ARADHYA] Is it really running on a blockchain, or only simulated? -- It is deployed on the Sepolia test network. The registry is at 0xf25a\ldots{}0D6B and the verifier at 0x3641\ldots{}99BE, and every transaction is on Etherscan. Only the concurrency study is a simulation.\par
+    * Q3 [ARADHYA] What exactly is ``privacy-preserving'' here? -- The student ID, degree, GPA and salt never go on-chain. The employer learns only that GPA $\geq$ threshold is true for an authorised, unrevoked credential.\par
+    Q4 [ARADHYA] Why Sepolia and not Ethereum mainnet? -- Sepolia is a public test network with free test ETH, so we could run all 19 cases for almost nothing. A mainnet deployment would cost real money; we use our local gas figures as the mainnet comparison.\par
+    Q5 [ARADHYA] What is a zero-knowledge proof, in one sentence? -- A proof that a statement is true which reveals nothing else, here ``my committed GPA is at least 8.00''.\par
+    Q6 [ARADHYA] What is the ``credential'' in your system? -- Four values: student ID, degree, GPA times 100, and a random salt. The university hashes them with Poseidon into one commitment.\par
+    Q7 [ARADHYA] Why academic credentials? -- They are sensitive, often requested and often forged, and the usual check needs the whole transcript. That makes them a clear case for proving one fact only.\par
+    Q8 [ARADHYA] Who did what in the group? -- Each of us presents the part we know best: Aradhya the problem, demo and conclusion, Hans the architecture, implementation and results, Pal the literature and concurrency. Each of us can say in one line what we built or tested.}
   \titlepage
 \end{frame}
 
@@ -40,7 +49,17 @@
     Databases can be hacked, PDFs are easy to edit, and checking can take days.\par
     There is also a privacy problem. To prove one fact, like ``CGPA is at least 8'', the student hands over the whole transcript. And once it is shared, it cannot be taken back or revoked.\par
     So our objective has two parts. First, only authorised universities can issue credentials, and a student can prove ``GPA $\geq$ threshold'' without revealing anything else. Second, the employer checks this on-chain, and nobody can forge, replay or steal a proof.\par
-    \textbf{If asked:} If asked ``Replay means?'': Sending the same proof again to get it accepted twice. If asked ``Why not just call the university?'': That is slow, needs the university to be online, and still shares the full record.}
+    \textbf{If asked:} If asked ``Replay means?'': Sending the same proof again to get it accepted twice. If asked ``Why not just call the university?'': That is slow, needs the university to be online, and still shares the full record.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [ARADHYA] Why is a PDF transcript not good enough? -- A PDF is easy to edit, a shared copy cannot be revoked, and the verifier cannot check who issued it. It also shows the whole record when only one fact is needed.\par
+    * Q2 [ARADHYA] Why not just use a university database or an API? -- A database has one owner and one point of failure, and every employer must contact every university. It also does not solve privacy, because the employer still sees the data.\par
+    * Q3 [ARADHYA] What do you mean by ``privacy oversharing''? -- To prove one fact, like CGPA $\geq$ 8.0, the student must hand over the whole transcript. Our system reveals only that one fact.\par
+    Q4 [ARADHYA] What do ``replayed'' and ``reused by someone else'' mean? -- Replay is sending the same proof again; our contract rejects it with ``nonce used (replay)''. Reuse by someone else is copying the proof and sending it from another account; it fails with ``invalid proof'' because the employer's address is inside the proof.\par
+    Q5 [ARADHYA] Could a digital signature on the PDF fix forgery? -- It proves who signed, but the employer still sees everything, and a shared signed copy cannot be revoked. It also says nothing about whether the signer is an accredited university.\par
+    Q6 [ARADHYA] How do you make sure only authorised universities issue? -- The admin adds universities with addIssuer. commitCredential checks the caller is an issuer, otherwise it reverts with ``onlyIssuer''; we tested that case.\par
+    Q7 [ARADHYA] What is the ``threshold''? -- The minimum GPA the employer wants, for example 8.00. Circuits use whole numbers, so it is stored as 800, and the GPA as GPA $\times$ 100.\par
+    Q8 [ARADHYA] Did you measure how much faster this is than manual verification? -- No, we did not measure manual checks. We measured that a verification on Sepolia confirmed in a median of 13.7 seconds, with no contact with the university.\par
+    Q9 [ARADHYA] Who is the verifier in your system? -- The employer. It chooses the threshold, nonce and expiry, and calls verifyProof on the contract.}
   \textbf{Problem}
   \begin{itemize}
     \item Credentials are checked through central registrar databases and PDF transcripts:
@@ -66,7 +85,17 @@
     But a public blockchain is not a place for grades. That is where zero-knowledge proofs come in. A zero-knowledge proof convinces someone a statement is true without showing the data behind it. Only a salted hash goes on-chain, and the employer learns just one bit: true or false.\par
     So trust moves from ``trust this PDF'' to ``trust the cryptography and the network''.\par
     \textbf{Handover:} Pal will now show the research that shaped our design.\par
-    \textbf{If asked:} If asked ``What is a salted hash?'': A fingerprint of the data mixed with a long random secret, so nobody can guess the data from it. If asked ``Isn't the blockchain public?'': Yes, which is why only the hash goes on it, never the grades.}
+    \textbf{If asked:} If asked ``What is a salted hash?'': A fingerprint of the data mixed with a long random secret, so nobody can guess the data from it. If asked ``Isn't the blockchain public?'': Yes, which is why only the hash goes on it, never the grades.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [ARADHYA] Why use a blockchain at all? -- It gives a shared registry nobody owns, that cannot be silently changed, and whose rules are enforced by a contract. Every employer sees the same issuers and revocations without asking the university.\par
+    * Q2 [ARADHYA] What does ``the employer learns one bit'' mean? -- The verification result is only true or false: GPA $\geq$ threshold or not. The GPA value, ID and degree stay hidden.\par
+    * Q3 [ARADHYA] If the blockchain is immutable, how can you revoke? -- Revocation is a new record: revokeCredential sets revoked[C] = true. The history stays, but every later verification fails with ``credential revoked''.\par
+    Q4 [HANS] Isn't a public blockchain bad for privacy? -- Only a salted Poseidon hash goes on-chain. Without the secret salt nobody can work back to the data.\par
+    Q5 [HANS] What is a salted hash commitment? -- A hash of the data plus a long random secret. It locks the data in without revealing it, and the salt stops anyone guessing it.\par
+    Q6 [ARADHYA] After the ``shift of trust'', what do you still trust? -- The university to enter correct grades, the admin to add only real universities, the trusted-setup secret to be destroyed, and Ethereum's consensus and cryptography.\par
+    Q7 [ARADHYA] You say decentralised, but one admin adds issuers. Isn't that central? -- Yes, that is our root of trust and a listed limitation. A stolen admin key could add a fake university, so a multisig admin is future work.\par
+    Q8 [ARADHYA] Which rules does the smart contract enforce? -- Only the admin adds issuers, only issuers commit, only the original issuer revokes, each nonce works once, and a proof works only for its employer's address and before its expiry.\par
+    Q9 [PAL] What does consensus give your system? -- All nodes agree on one order of transactions and one state, so every employer sees the same issuers, commitments, revocations and used nonces.}
   \small
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
@@ -105,7 +134,20 @@
     Portal, from the ZKDAPPS Workshop at ICBC 2024, showed that proofs checked on-chain can be replayed, so each proof must be bound to a nonce, the caller and a time window. We do exactly that.\par
     For concurrency, OptSmart, in Distributed and Parallel Databases 2024, is the basis of our study: an optimistic miner plus a Block Graph for validators, with an average 5.21 times for the miner and 8.61 times for the validator on a 56-thread server. And the AFT 2025 paper uses known read-write sets, called conflict specifications, to schedule parallel execution, reaching up to 1.75 times over sequential.\par
     \textbf{Handover:} Now Hans will show how we built the system.\par
-    \textbf{If asked:} If asked ``What is a nonce?'': A random number used once; our contract remembers used ones. If asked ``What gap do you fill?'': We combine threshold proofs, issuer checks, revocation and replay protection in one deployed contract, and we measure parallel execution. If asked ``Portal's cost?'': A constant extra fee of \$0.14 per verification in their paper. If asked ``Why these papers?'': All are from 2021 onwards and from IEEE S\&P, USENIX Security, IEEE ICBC, ACM AFT or a journal; Groth16 and Poseidon are cited only as tools we used.}
+    \textbf{If asked:} If asked ``What is a nonce?'': A random number used once; our contract remembers used ones. If asked ``What gap do you fill?'': We combine threshold proofs, issuer checks, revocation and replay protection in one deployed contract, and we measure parallel execution. If asked ``Portal's cost?'': A constant extra fee of \$0.14 per verification in their paper. If asked ``Why these papers?'': All are from 2021 onwards and from IEEE S\&P, USENIX Security, IEEE ICBC, ACM AFT or a journal; Groth16 and Poseidon are cited only as tools we used.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [PAL] zk-creds [1]: what problem, method, setup, result, and what did you take? -- Problem: anonymous credentials need issuers with signing keys. Method: general-purpose zkSNARKs (Groth16 on BLS12-381) with issuance to a public board or blockchain. Setup: 8-core Intel i9, 64 GiB RAM, Rust and Arkworks, 2\textasciicircum{}31 credentials; result: a passport age proof takes 143 ms to show and 5 ms to verify. We took a SNARK over a hidden credential with on-chain issuance.\par
+    * Q2 [PAL] OptSmart [5]: what problem, method, setup, result, and what did you take? -- Problem: serial execution wastes multi-core CPUs. Method: optimistic STM miner (BTO, MVTO) plus a Block Graph for a concurrent validator. Setup: 2-socket Xeon E5-2690 v4 with 56 hyper-threads, 32 GB, C++ contracts (Coin, Ballot, Simple Auction, Mix); result: miner average 5.21$\times$ (max 14.96$\times$), validator average 8.61$\times$ (max 14.65$\times$), Block Graph 2.29$\times$ smaller. It is the method of our concurrency study.\par
+    * Q3 [PAL] Why these papers? -- All six related papers are from 2021 onwards and from IEEE S\&P, USENIX Security, IEEE ICBC, ACM AFT or a journal, with no surveys. Groth16 and Poseidon are cited only as tools we used.\par
+    Q4 [PAL] A-PoA [2]: what is it, how was it tested, what did you take? -- Issuers are put in an RSA accumulator and prove membership in zero knowledge. They used Python on a Lenovo T480s (i7-8650U, 16 GB), 100 repetitions: verification time is constant in the number of issuers and the proof is 861 bytes with RSA-2048. We took the admin-authorises-issuers model.\par
+    Q5 [PAL] zk-promises [3]: what is it, how was it tested, what did you take? -- Anonymous users keep their own state and prove updates with Groth16; third parties post callbacks to a bulletin board. Their Rust prototype on an 8-core i9 with 64 GiB verifies each request in 2.8 ms and handles 268 requests per second. We took: store only commitments, and one-time values against replay.\par
+    Q6 [PAL] Portal [4]: what is it, how was it tested, what did you take? -- It shows naive on-chain proof checks can be replayed and binds proofs to block randomness, the user's address and a time window. They used gnark PLONK proofs on Ganache and Sepolia on a MacBook Pro M1 Pro, 10 runs; the fix costs a constant \$0.14 extra per verification. We took nonce, caller address and expiry as public inputs.\par
+    Q7 [PAL] AFT 2025 [6]: what is it, how was it tested, what did you take? -- It schedules parallel execution from known read-write sets, called conflict specifications, on EVM and MoveVM. Setup: 32-core AMD, 128 GB, REVM and PEVM, synthetic ERC-20 and real Ethereum blocks, 52 runs with 2 warm-ups; result: up to 1.75$\times$ over sequential and 1.33$\times$ over PEVM. Our Block Graph is a conflict specification for our validator.\par
+    Q8 [PAL] What gap does your project fill? -- The credential papers study general identity or one property at a time, and the concurrency papers use token, voting and auction workloads. We combine threshold proofs, issuer checks, revocation and replay protection in one deployed contract, and measure concurrent execution of its transactions.\par
+    Q9 [PAL] Why not use an accumulator like A-PoA? -- A-PoA hides which issuer you are. We do not need that, so a public isIssuer mapping is simpler and cheaper.\par
+    Q10 [HANS] Portal uses PLONK. Why do you use Groth16? -- Groth16 has the smallest proofs (256 bytes for us) and the cheapest on-chain check, and we have one fixed circuit. PLONK's universal setup helps when there are many circuits.\par
+    Q11 [PAL] Did you reproduce any of these papers' results? -- No. The numbers in this table are the ones each paper reports. We applied OptSmart's method to our own contract in Java and report our own numbers on slide 9.\par
+    Q12 [HANS] zk-creds proves in 143 ms. How does your proof time compare? -- Ours takes a median of 95 ms in Node and 248 ms in the browser for a 794-constraint circuit. The circuits and hardware differ, so it is only a rough comparison.}
   \scriptsize
   \vspace*{-0.6em}
   \renewcommand{\arraystretch}{1.08}
@@ -132,7 +174,19 @@
     One: the admin, our accreditation authority, authorises a university. Two: the university computes C, a Poseidon hash of the student ID, degree, GPA and a secret salt, and stores only C on the registry contract. Poseidon is a hash designed for zero-knowledge circuits.\par
     Three: the student gets the real data privately. Four: when an employer wants to check, it sends a threshold, a nonce and an expiry time. Five: the student makes the proof in the browser. Six: the employer calls verifyProof on the contract.\par
     On the right you see what is public: the commitment, who issued it, whether it is revoked, and which nonces are used. The ID, degree, GPA and salt stay private.\par
-    \textbf{If asked:} If asked ``Why a salt?'': IDs and GPAs come from small ranges; without a salt anyone could guess and match the hash. If asked ``How many contracts?'': Two: CredentialRegistry for the rules, and Groth16Verifier, generated by snarkjs, for the proof maths.}
+    \textbf{If asked:} If asked ``Why a salt?'': IDs and GPAs come from small ranges; without a salt anyone could guess and match the hash. If asked ``How many contracts?'': Two: CredentialRegistry for the rules, and Groth16Verifier, generated by snarkjs, for the proof maths.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [HANS] Walk us through the six steps. -- 1: the admin authorises a university. 2: the university commits C = Poseidon(ID, degree, GPA$\times$100, salt). 3: the student gets the data privately. 4: the employer sends threshold, nonce and expiry. 5: the student proves in the browser. 6: the employer calls verifyProof.\par
+    * Q2 [HANS] Why is the commitment computed off-chain? -- If the data were sent to the contract, it would be public on-chain. So the university hashes off-chain and sends only C.\par
+    * Q3 [HANS] What is public and what is private? -- Public: the commitment, who issued it, whether it is revoked, and used nonces. Private: student ID, degree, GPA and salt.\par
+    Q4 [HANS] Why is there a salt? -- IDs, degrees and GPAs come from small ranges, so without a salt anyone could try all combinations and match the hash. The demo uses a random 248-bit salt.\par
+    Q5 [HANS] How does the student get the data ``privately''? -- Outside the system, from the university, like receiving a certificate. Our system does not define that channel; in the demo the page holds the values.\par
+    Q6 [HANS] Why does the employer choose the nonce and expiry? -- So each verification request is fresh and time-limited. The contract then rejects a reused nonce or an expired proof.\par
+    Q7 [HANS] Why two contracts? -- CredentialRegistry holds the rules and storage; Groth16Verifier is generated by snarkjs from our key and only does the maths. Generating the verifier means it always matches the circuit.\par
+    Q8 [HANS] What if the student sends the same proof to a second employer? -- It fails with ``invalid proof'', because the first employer's address is inside the proof. The student makes a new proof for each employer.\par
+    Q9 [HANS] What if the university goes offline after committing? -- Verification still works, because the commitment and revocation status are on-chain. The university is only needed to issue or revoke.\par
+    Q10 [HANS] Who pays gas at each step? -- The admin for addIssuer, the university for commit and revoke, the employer for verifyProof. The student pays nothing.\par
+    Q11 [HANS] What is reference [8] on this slide? -- Poseidon, the hash function paper (USENIX Security 2021). We cite it as a tool we use, not as related work.}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -164,7 +218,20 @@
     The zero-knowledge circuit is written in Circom and uses Groth16 on the BN254 curve. It has 794 constraints, with 5 public and 4 private inputs. It checks that Poseidon of the hidden data equals the commitment, and that GPA is at least the threshold. The nonce, the employer's address and the expiry are also inputs, so the proof is tied to them.\par
     The smart contract, in Solidity 0.8.24, has four functions: addIssuer for the admin only, commitCredential for issuers only, verifyProof which checks expiry, revocation, the nonce and the proof, and revokeCredential for the original issuer only.\par
     We deployed both contracts on Sepolia with a script that keeps its key in a gitignored file. And we built one static web page that runs the whole flow. It makes the proof in the browser in 248 milliseconds.\par
-    \textbf{If asked:} If asked ``Why Groth16?'': Smallest proofs, 256 bytes, and the cheapest on-chain check; the cost is a trusted setup per circuit. If asked ``What is a constraint?'': One maths rule the hidden values must satisfy; ours has 794. If asked ``Trusted setup risk?'': Whoever keeps its secret could forge proofs; ours was single-party, fine for a prototype only.}
+    \textbf{If asked:} If asked ``Why Groth16?'': Smallest proofs, 256 bytes, and the cheapest on-chain check; the cost is a trusted setup per circuit. If asked ``What is a constraint?'': One maths rule the hidden values must satisfy; ours has 794. If asked ``Trusted setup risk?'': Whoever keeps its secret could forge proofs; ours was single-party, fine for a prototype only.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [HANS] What does ``794 constraints'' mean, and why so few? -- A constraint is one maths rule the hidden values must satisfy; our circuit has 794. Poseidon is designed for circuits, which keeps it small.\par
+    * Q2 [HANS] Why Groth16 [7] and not PLONK? -- Groth16 gives 256-byte proofs and the cheapest on-chain check, and snarkjs exports its Solidity verifier. The cost is a trusted setup per circuit, which is fine for one fixed circuit.\par
+    * Q3 [HANS] Why the BN254 curve? -- Ethereum has built-in operations for BN254, so a Groth16 proof on it can be checked inside a contract.\par
+    Q4 [HANS] What are the 5 public and 4 private inputs? -- Public: commitment, threshold, nonce, verifier address, expiry. Private: student ID, degree, GPA, salt.\par
+    Q5 [HANS] Why the 16-bit range checks? -- Circuit numbers wrap around a huge prime, so a ``negative'' value becomes huge. Num2Bits(16) keeps GPA and threshold between 0 and 65,535, which makes the comparison sound.\par
+    Q6 [HANS] What does ``bound into the proof'' mean? -- Nonce, address and expiry are public inputs used in constraints, so changing any of them makes the proof invalid.\par
+    Q7 [HANS] In what order does verifyProof check, and why? -- Expiry, commitment exists, not revoked, nonce unused, then the Groth16 proof. Cheap checks first, so bad calls fail early and cost less gas.\par
+    Q8 [HANS] How is the deploy key kept safe? -- It is a test-only key in a gitignored .env file; scripts never print it. Only the address is shown.\par
+    Q9 [HANS] How can we check the addresses 0xf25a\ldots{}0D6B and 0x3641\ldots{}99BE? -- Open them on sepolia.etherscan.io; the deployment transactions and all our test transactions are listed there.\par
+    Q10 [HANS] Why 248 ms in the browser when Node takes 95 ms? -- The browser runs the same snarkjs code with less direct access to the machine and loads the circuit files. Both are well under a second.\par
+    Q11 [HANS] How did you re-run the 19 cases on Sepolia without wasting gas? -- Cases that should succeed were mined; cases that should fail were checked with eth\_call, which costs nothing. The replay was also sent for real and failed using 39,832 gas.\par
+    Q12 [ARADHYA] Was MetaMask itself tested? -- We tested the page's wallet code on Sepolia with a stand-in wallet using the same interface (EIP-1193). MetaMask's own pop-ups were not tested.}
   \small
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
@@ -209,7 +276,20 @@
     A proof takes a median of 95 milliseconds, checks off-chain in 9.8, and is 256 bytes.\par
     For gas, which is the fee for running code: on the local chain, verifyProof costs 275,145 and a commit 47,998. Sepolia was higher, because it runs a newer protocol upgrade that charges more for new storage, so we use the local figures as the mainnet comparison. Sepolia confirmed our transactions in a median of 13.7 seconds.\par
     \textbf{Handover:} Pal will now show how these transactions can run in parallel.\par
-    \textbf{If asked:} If asked ``Front-run?'': Someone copies your proof and sends it first; it fails because the employer's address is inside the proof. If asked ``Sepolia numbers?'': addIssuer 127,170, commit 130,018, verify 357,577, revoke 130,129 gas. If asked ``How did you test failures for free?'': With eth\_call, a dry run that costs no gas; the replay was also sent for real and failed using 39,832 gas.}
+    \textbf{If asked:} If asked ``Front-run?'': Someone copies your proof and sends it first; it fails because the employer's address is inside the proof. If asked ``Sepolia numbers?'': addIssuer 127,170, commit 130,018, verify 357,577, revoke 130,129 gas. If asked ``How did you test failures for free?'': With eth\_call, a dry run that costs no gas; the replay was also sent for real and failed using 39,832 gas.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [HANS] Why is gas on Sepolia higher than on the local chain? -- Sepolia runs a newer protocol upgrade that charges more for new storage, and our functions create new storage slots. We use the local figures as the mainnet-equivalent comparison.\par
+    * Q2 [HANS] Where does verifyProof's 275,145 gas go? -- Mostly to the Groth16 pairing check through Ethereum's built-in BN254 operations. The registry checks and the nonce write are a smaller part, which is why a commit is only 47,998.\par
+    * Q3 [HANS] What are the 19 test cases? -- Honest: add issuer, commit, verify, revoke. Rejected: non-admin addIssuer, duplicate commit, non-issuer commit, replay, front-run copy, lower threshold, tampered, expired, wrong-issuer revoke, verify after revoke. And two ``no proof'' cases: GPA too low and forged data.\par
+    Q4 [HANS] How did you measure the 95 ms proof time? -- 10 proofs in Node.js 22 on an Apple-silicon MacBook Air: median 95 ms, minimum 91, maximum 112. The first proof of a session took 309 ms because the WebAssembly had to load.\par
+    Q5 [HANS] Off-chain checking takes 9.8 ms for free. Why verify on-chain? -- Only the contract can check, in one step, the shared state: issuer authorised, not revoked, nonce unused. It also leaves a public record.\par
+    Q6 [HANS] What is inside the 256-byte proof? -- Three curve points A, B and C: 8 numbers of 32 bytes. The 5 public inputs are sent alongside.\par
+    Q7 [HANS] How did you measure confirmation time, and why does it vary from 9.6 to 39.0 s? -- From submitting to 1 confirmation, over 7 successful registry transactions: median 13.7 s. It varies with which block includes the transaction and with the public RPC node.\par
+    Q8 [HANS] What would a verification cost on mainnet in money? -- We did not compute a dollar figure, because it depends on the gas price on the day. It is 275,145 gas times the gas price, which is why layer-2 is future work.\par
+    Q9 [HANS] How do you show GPA 7.50 cannot prove $\geq$ 8.00? -- Witness generation fails, because the GPA $\geq$ threshold constraint cannot be satisfied, so no proof exists to send.\par
+    Q10 [HANS] Why do addIssuer, commit and revoke cost about the same? -- Each writes one new storage slot and emits one event: 45,150, 47,998 and 48,109 gas locally.\par
+    Q11 [HANS] Why did the failed replay still cost 39,832 gas? -- A failed transaction pays for the work done before it stops. It stopped at the nonce check, before the expensive proof check.\par
+    Q12 [HANS] Can you trust one Sepolia run? -- It is one run over a public RPC, which we list as a limitation. The gas numbers are deterministic; the confirmation times would vary between runs.}
   \begin{columns}[T]
     \begin{column}{0.42\textwidth}
       \small
@@ -254,7 +334,19 @@
     The miner runs transactions in parallel with optimistic STM, software transactional memory. Optimistic means it assumes no conflicts, checks at commit time, and re-runs a transaction if it did conflict. Two transactions conflict when they touch the same storage and one of them writes.\par
     The miner publishes a Block Graph, with an edge for each conflicting pair. Validators then replay the block in parallel by following that graph, and must reach the miner's final state.\par
     We ran this on a Java copy of our contract, with work proportional to real gas, using the median of 15 runs after 3 warm-ups. Every run was valid, and 69 of 69 checks passed.\par
-    \textbf{If asked:} If asked ``Where do conflicts come from in your contract?'': Re-adding a university vs its commits, and revoking a credential vs verifying it. If asked ``Is this on real Ethereum?'': No, it is a simulation; Ethereum runs transactions one by one today.}
+    \textbf{If asked:} If asked ``Where do conflicts come from in your contract?'': Re-adding a university vs its commits, and revoking a credential vs verifying it. If asked ``Is this on real Ethereum?'': No, it is a simulation; Ethereum runs transactions one by one today.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [PAL] What is optimistic STM? -- Transactions run in parallel on private copies without locks. At commit we check nothing they read has changed; if it has, the transaction aborts and runs again.\par
+    * Q2 [PAL] What is the Block Graph? -- One node per transaction and an edge for every conflicting pair, in commit order. Validators follow it to run independent transactions in parallel and dependent ones in order.\par
+    * Q3 [PAL] Where do conflicts come from in your contract? -- Re-adding a university conflicts with its commits, and revoking a credential conflicts with verifying it. Different credentials never conflict, because each has its own storage slot.\par
+    Q4 [PAL] Why a Java simulation and not a real Ethereum client? -- Ethereum clients execute serially, so we built a Java copy of our contract with the same checks and messages to test parallel execution. The Groth16 check is modelled by its cost, not computed.\par
+    Q5 [PAL] How is ``work per call proportional to its gas'' done? -- Each call does SHA-256 rounds, one round per 8 gas, based on the real local gas: 45,150, 47,998, 275,145 and 48,109. The 21,000 base cost is charged on every call.\par
+    Q6 [PAL] How do you run a block concurrently and serially? -- The same block is run by the serial executor and by the concurrent miner and validator, and the times are compared. Experiments A, B and C vary block size, threads and conflict percentage.\par
+    Q7 [PAL] Why median of 15 runs after 3 warm-ups? -- Warm-ups let Java's JIT compile the code; the median ignores runs disturbed by other programs. We also store the IQR.\par
+    Q8 [PAL] What does ``15/15 runs valid'' mean? -- In all 15 runs of every configuration, both validators reached exactly the miner's final state root.\par
+    Q9 [PAL] What are the 69 checks? -- The 21 contract cases (our 19 plus zero-address and empty-commitment) and identical results over 48 configurations.\par
+    Q10 [PAL] How is your miner different from OptSmart's? -- We validate once at commit time with per-slot version numbers instead of BTO timestamps on every access, and we have no separate concurrent bin. The contract work still runs fully in parallel.\par
+    Q11 [PAL] What machine did you use? -- An Apple-silicon MacBook Air with 8 cores (4 performance, 4 efficiency) and Java 24.}
   \small
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
@@ -290,7 +382,19 @@
     The right graph shows conflicts. At 90 percent conflict the validator drops to 3.17 times, because it must follow a longer chain of dependent transactions. The miner keeps 4.90 times, but has to redo more work.\par
     Speedup stops growing after 8 threads because the laptop has 8 cores.\par
     \textbf{Handover:} Now Aradhya will show the system working live.\par
-    \textbf{If asked:} If asked ``Why does the validator drop at high conflict?'': The longest dependency chain grew from 3 to 32 transactions, so threads wait. If asked ``OptSmart reports 8.61$\times$ for validators?'': That is an average on a 56-thread Xeon with C++ contracts; in ours the contract work dominates the STM bookkeeping and we have 8 cores, so the validator gains less. If asked ``How many aborts?'': 23.73 per block at 90 \% conflict, 0.00 at 10 \%.}
+    \textbf{If asked:} If asked ``Why does the validator drop at high conflict?'': The longest dependency chain grew from 3 to 32 transactions, so threads wait. If asked ``OptSmart reports 8.61$\times$ for validators?'': That is an average on a 56-thread Xeon with C++ contracts; in ours the contract work dominates the STM bookkeeping and we have 8 cores, so the validator gains less. If asked ``How many aborts?'': 23.73 per block at 90 \% conflict, 0.00 at 10 \%.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [PAL] Why does speedup drop as conflicts increase? -- More transactions must wait for each other. The longest dependency chain grew from 3 to 32 transactions, so the validator fell from 5.51$\times$ at 10 \% to 3.17$\times$ at 90 \%.\par
+    * Q2 [PAL] Why is the 1-thread run faster than serial, and which number should we trust? -- It was 5--17 \% faster, a timing quirk of the laptop, not parallelism. So we lead with speedup against 1 thread: 4.80$\times$ for the miner with 8 threads.\par
+    * Q3 [PAL] How do your speedups compare with OptSmart? -- OptSmart reports a 5.21$\times$ miner average and 8.61$\times$ validator average on a 56-hyper-thread Xeon. Our miner's 4.29$\times$--5.83$\times$ on 8 cores is the same order; our validator gains less because the contract work dominates.\par
+    Q4 [PAL] What are the axes of the two graphs? -- Left (Experiment B): threads 1 to 16 on a log scale against speedup over serial, with a dashed ideal line capped at 8 cores. Right (Experiment C): conflict percentage 10 to 90 against speedup.\par
+    Q5 [PAL] How is 5.42$\times$ calculated? -- Median serial miner time divided by median concurrent miner time: 51.73 ms divided by 9.54 ms with 8 threads.\par
+    Q6 [PAL] Why stop after 8 threads? -- The laptop has 8 cores; with 16 threads the miner took 9.71 ms against 9.54 ms with 8.\par
+    Q7 [PAL] Why does the miner keep 4.90$\times$ at 90 \% conflict but the validator drops to 3.17$\times$? -- The miner overlaps dependent transactions speculatively and pays with aborts (23.73 per block). The validator must follow every edge in order, so threads wait.\par
+    Q8 [PAL] Where are the error bars? -- The graphs show the medians; the spread (IQR) of the 15 runs is stored in the CSV files in results/concurrency. Every run was valid.\par
+    Q9 [PAL] Why does serial time fall at high conflict? -- Many verifications are for a credential revoked earlier in the same block, so they stop before the expensive proof check: 53.4 ms at 10 \% against 39.0 ms at 90 \%.\par
+    Q10 [PAL] Would this make Ethereum faster? -- Not directly: Ethereum executes serially today. It shows, in a simulation, how much this contract's workload could gain.\par
+    Q11 [PAL] Does speedup hold for bigger blocks? -- Yes. In Experiment A the miner stayed between 4.44$\times$ (vs 1 thread) and 5.83$\times$ (vs serial) from 50 to 500 transactions.}
   \centering
   \begin{minipage}[t]{0.42\textwidth}\centering\scriptsize\textbf{B: vary threads} (100 tx, 25\% conflict)\\
     \includegraphics[height=0.42\textheight]{exp_b.png}\end{minipage}\hspace{1.5em}%
@@ -322,7 +426,18 @@
     Step 4, I play the employer and click ``Verify on-chain''. While it confirms: the contract checks the expiry, that the credential exists and is not revoked, that the nonce is unused, and then the proof itself. Done: ``Verified on-chain'', with the ProofVerified event.\par
     Step 5, the attack. I click ``Replay proof'', which sends the exact same proof again. The contract rejects it: ``nonce used (replay)''.\par
     Backup, if the network is slow or something fails: I press ``Simulate only'', which checks the proof against the real contract without a wallet or gas. If even that fails, I go back to the screenshot on this slide: it shows the same run, with the commit, the verification and the rejected replay.\par
-    \textbf{If asked:} If asked ``Is this real MetaMask?'': The page's wallet code is the same; this version signs with a test account, so no extension pop-ups. If asked ``What did it cost?'': In our scripted Sepolia run, 130,018 gas to commit and 357,577 to verify, paid in free test ETH. If asked ``What if GPA is too low?'': Change GPA to 7.50 and click Generate proof: the page says no proof can be made.}
+    \textbf{If asked:} If asked ``Is this real MetaMask?'': The page's wallet code is the same; this version signs with a test account, so no extension pop-ups. If asked ``What did it cost?'': In our scripted Sepolia run, 130,018 gas to commit and 357,577 to verify, paid in free test ETH. If asked ``What if GPA is too low?'': Change GPA to 7.50 and click Generate proof: the page says no proof can be made.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [ARADHYA] Is this the real blockchain? -- Yes, the page talks to our contracts on Sepolia, and each transaction gets an Etherscan link. Only the wallet is a test wallet.\par
+    * Q2 [ARADHYA] Why a test wallet instead of MetaMask? -- The page's wallet code is the same; this version signs with a test account, so no extension pop-ups are needed. MetaMask's own pop-ups were not tested.\par
+    * Q3 [ARADHYA] What if the network is slow or fails? -- I use ``Simulate only'', which checks the proof against the real contract without a wallet or gas. If that fails too, I explain from the screenshot on this slide.\par
+    Q4 [ARADHYA] What does ``Simulate only'' do? -- It runs verifyProof as an eth\_call: the node executes it and returns the result, but nothing is mined and no gas is paid.\par
+    Q5 [ARADHYA] Why does Replay fail, and what if a different employer replays it? -- The nonce is already marked used, so it fails with ``nonce used (replay)''. From a different account it fails with ``invalid proof'', because the address is inside the proof.\par
+    Q6 [ARADHYA] Can you show what happens if the GPA is too low? -- Yes: set GPA to 7.50 with threshold 8.00 and click Generate proof. The page says no proof can be generated because the circuit constraint fails.\par
+    Q7 [ARADHYA] Does any private data leave the browser? -- No. The proof is made in the browser; only the commitment and the proof with its public inputs are sent.\par
+    Q8 [ARADHYA] What do the two boxes after ``Generate proof'' show? -- Left, blurred: what stays with the student (ID, degree, GPA, salt). Right: what the employer receives (commitment, threshold, nonce, its own address, expiry).\par
+    Q9 [HANS] What did the demo transactions cost? -- In our recorded runs the commit used 130,018 gas and the verification 357,553 to 357,577 gas on Sepolia, paid in free test ETH.\par
+    Q10 [ARADHYA] Why click ``New nonce'' before every proof? -- Each verification must use a fresh nonce; a used one is rejected as a replay.}
   \begin{columns}[c]
     \begin{column}{0.4\textwidth}
       \centering
@@ -350,7 +465,17 @@
     To conclude. We built a working system on Sepolia: commit, prove and verify. Every attack we tested was rejected, 19 out of 19. A proof takes about a quarter of a second in the browser. And with 8 threads, concurrent execution made the miner 4.80 times and the validator 4.84 times faster, against one thread.\par
     For future work: a Merkle-membership circuit, so two verifications cannot be linked; dashboards for each role; a multisig admin, so one stolen key cannot add a fake university; and a layer-2 deployment to cut the gas cost.\par
     Thank you. We are happy to take your questions.\par
-    \textbf{If asked:} If asked ``Biggest limitation?'': Verifications of one credential can be linked today, because the commitment is public. If asked ``What is layer-2?'': A cheaper network that posts summaries back to Ethereum.}
+    \textbf{If asked:} If asked ``Biggest limitation?'': Verifications of one credential can be linked today, because the commitment is public. If asked ``What is layer-2?'': A cheaper network that posts summaries back to Ethereum.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [ARADHYA] What is your biggest limitation? -- Verifications of one credential can be linked, because the commitment is a public input. A Merkle-membership proof would fix it but makes the circuit bigger.\par
+    * Q2 [ARADHYA] What would you do with more time? -- A Merkle-membership circuit for unlinkable proofs, dashboards for each role, a multisig admin, and a layer-2 deployment to cut gas.\par
+    * Q3 [PAL] 4.80$\times$ and 4.84$\times$ are against which baseline? -- Against the same concurrent executor on one thread, with 8 threads, 100 transactions and 25 \% conflict. Against serial the same run is 5.42$\times$ and 5.20$\times$.\par
+    Q4 [ARADHYA] How does a Merkle-membership proof stop linking? -- The student proves their commitment is somewhere in a tree of all commitments without saying which, plus a one-time nullifier, so two verifications look unrelated.\par
+    Q5 [ARADHYA] Why a multisig admin? -- So one stolen key cannot add a fake university; several keys must agree.\par
+    Q6 [ARADHYA] How much cheaper would layer-2 be? -- We did not measure that; it is future work. Our mainnet-style cost is 275,145 gas per verification.\par
+    Q7 [ARADHYA] ``Every attack we tested'': what did you not test? -- We did not test a stolen admin key, a leaked trusted-setup secret, denial-of-service, or MetaMask's own pop-ups. Those are limitations, not tested cases.\par
+    Q8 [ARADHYA] Where does ``a quarter of a second'' come from? -- The browser proof took 248 ms in our demo test.\par
+    Q9 [ARADHYA] Is it ready for production? -- No: it runs on a testnet, the trusted setup was single-party, and one admin key is powerful. It is a working prototype.}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \textbf{What we achieved}
@@ -381,7 +506,16 @@
   \note{%
     \textbf{[ARADHYA -- 0:10 $|$ total 12:10]}\par
     This last slide lists six related papers from 2021 onwards, plus the Groth16 and Poseidon papers for the tools we used. All our numbers and transaction links are in the repository.\par
-    \textbf{If asked:} If asked for a source: point to the reference number on this slide.}
+    \textbf{If asked:} If asked for a source: point to the reference number on this slide.\par
+    \textbf{LIKELY QUESTIONS} (* = most likely; [NAME] answers)\par
+    * Q1 [ARADHYA] Why did you choose these references? -- Our related work is six papers from 2021 onwards, from IEEE S\&P, USENIX Security, IEEE ICBC, ACM AFT and a journal, with no surveys.\par
+    * Q2 [HANS] Why cite Groth16 (2016) if related work must be 2021+? -- It is listed under tools we used, not as related work: it is the proof system our circuit runs on. Poseidon (2021) is listed the same way.\par
+    * Q3 [PAL] Which paper influenced you most? -- zk-creds and Portal shaped the credential design (SNARKs over hidden data, replay binding); OptSmart is the method of our concurrency study.\par
+    Q4 [PAL] Where do the numbers on the literature slide come from? -- From each paper itself, for example OptSmart's 5.21$\times$ and 8.61$\times$ averages and zk-creds' 143 ms.\par
+    Q5 [PAL] What is ``Distributed and Parallel Databases''? -- A Springer journal; OptSmart appeared in vol. 42, pp. 245--297, 2024.\par
+    Q6 [PAL] What is LIPIcs? -- The Dagstuhl proceedings series in which AFT 2025 is published (vol. 354).\par
+    Q7 [PAL] Is Portal a workshop paper? -- It is listed in the 2024 IEEE ICBC proceedings; we cite it as the ZKDAPPS workshop at ICBC 2024.\par
+    Q8 [ARADHYA] Why no survey papers? -- Our TA asked for primary research papers, so every related-work entry reports its own system and results.}
   \scriptsize
   \textbf{Related work (2021 onwards)}
   \begin{enumerate}
