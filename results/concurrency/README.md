@@ -11,7 +11,7 @@ These results were produced on 2026-11-20 by `concurrency/run_experiments.sh` (J
   - serial validator, running in the miner's commit order
   - Block-Graph concurrent validator
 - **Validity check:** every run checks that both validators reproduce the miner's state root (`validRuns` = 15/15 everywhere).
-- **Method:** as in the mid-sem (Anjana et al.).
+- **Method:** as in the mid-sem, following OptSmart (Anjana et al., Distributed and Parallel Databases 2024).
   - 3 warm-up runs are discarded before each configuration, plus one JVM-wide warm-up pass.
   - Reported numbers are the median of 15 measured runs, with the IQR in the CSVs.
   - Speedup = median serial time / median concurrent time.

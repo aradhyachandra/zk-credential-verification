@@ -154,7 +154,7 @@ The page was tested in a browser on Sepolia; details in `results/demo_browser_te
 
 ### Concurrency: sequential vs concurrent execution
 
-This part reuses the mid-sem simulation (Anjana et al., PDP 2019), now running this project's registry transactions.
+This part reuses the mid-sem simulation (OptSmart by Anjana et al., Distributed and Parallel Databases 2024), now running this project's registry transactions.
 
 - **Contract model:** a Java copy of `CredentialRegistry.sol` with the same storage, checks and revert messages.
 - **Executors:**
